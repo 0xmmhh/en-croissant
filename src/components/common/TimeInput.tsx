@@ -51,6 +51,10 @@ function TimeInput({
           withScrollArea={false}
           onChange={(v) => handleTypeChange(v as TimeType)}
           styles={{
+            input: {
+              paddingInlineStart: "0.375rem",
+              paddingInlineEnd: "1.125rem",
+            },
             option: {
               wordBreak: "keep-all",
               overflow: "hidden",
@@ -58,7 +62,7 @@ function TimeInput({
           }}
         />
       }
-      rightSectionWidth={"30%"}
+      rightSectionWidth={"38%"}
       value={displayedValue}
       onChange={(v) =>
         // setValue({ t: "Time", c: typeof v === "number" ? v : 1 })
