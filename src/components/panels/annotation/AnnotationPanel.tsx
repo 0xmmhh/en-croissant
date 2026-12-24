@@ -15,7 +15,12 @@ import { memo, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
-import { ANNOTATION_INFO, type Annotation, isBasicAnnotation } from "@/utils/annotation";
+import {
+  ANNOTATION_ICONS,
+  ANNOTATION_INFO,
+  type Annotation,
+  isBasicAnnotation,
+} from "@/utils/annotation";
 import { getNodeAtPath } from "@/utils/treeReducer";
 import AnnotationEditor from "./AnnotationEditor";
 
@@ -31,16 +36,32 @@ const SymbolButton = memo(function SymbolButton({
   const store = useContext(TreeStateContext)!;
   const setAnnotation = useStore(store, (s) => s.setAnnotation);
   const { translationKey, name, color } = ANNOTATION_INFO[annotation];
+  const label = translationKey ? t(`Annotate.${translationKey}`) : name;
   const isActive = curAnnotations.includes(annotation);
+  const icon = ANNOTATION_ICONS[annotation];
   const theme = useMantineTheme();
   return (
-    <Tooltip label={translationKey ? t(`Annotate.${translationKey}`) : name} position="bottom">
+    <Tooltip label={label} position="bottom">
       <ActionIcon
+        aria-label={label}
+        aria-pressed={isActive}
         onClick={() => setAnnotation(annotation)}
-        variant={isActive ? "filled" : "default"}
+        variant="default"
         color={isBasicAnnotation(annotation) ? color : theme.primaryColor}
+        style={
+          isActive
+            ? {
+                borderColor: "var(--mantine-primary-color-filled)",
+                backgroundColor: "var(--ui-muted)",
+              }
+            : undefined
+        }
       >
-        <Text>{annotation}</Text>
+        {icon ? (
+          <img src={icon} alt="" width={22} height={22} style={{ display: "block" }} />
+        ) : (
+          <Text>{annotation}</Text>
+        )}
       </ActionIcon>
     </Tooltip>
   );

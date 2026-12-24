@@ -48,7 +48,7 @@ import styles from "./GameNotation.module.css";
 import OpeningName from "./OpeningName";
 import { makeLan } from "@/utils/chess";
 
-type MoveGrades = ReadonlyMap<number, { label: string; symbol: string }>;
+type MoveGrades = ReadonlyMap<number, { label: string; symbol: string; icon?: string }>;
 const MoveGradesContext = createContext<MoveGrades | undefined>(undefined);
 
 function GameNotation({

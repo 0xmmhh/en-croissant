@@ -190,3 +190,13 @@ export function isBasicAnnotation(
 ): annotation is "!" | "!!" | "?" | "??" | "!?" | "?!" {
     return ["!", "!!", "?", "??", "!?", "?!"].includes(annotation);
 }
+
+export const ANNOTATION_ICONS: Partial<Record<Annotation, string>> = {
+    "!!": "/annotations/brilliant.svg",
+    "!": "/annotations/good.svg",
+    "!?": "/annotations/great_find.svg",
+    "?!": "/annotations/inaccuracy.svg",
+    "?": "/annotations/mistake.svg",
+    "??": "/annotations/blunder.svg",
+    "⊗": "/annotations/missed_win.svg",
+};

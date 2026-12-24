@@ -154,7 +154,7 @@ function CompleteMoveCell({
   targetRef: React.RefObject<HTMLSpanElement | null>;
   tableLayout?: boolean;
   scoreText?: string;
-  grade?: { label: string; symbol: string };
+  grade?: { label: string; symbol: string; icon?: string };
 }) {
   const store = useContext(TreeStateContext)!;
   const isStart = useStore(store, (s) => equal(movePath, s.headers.start));
@@ -190,17 +190,32 @@ function CompleteMoveCell({
       fullWidth={tableLayout}
       rightAccessory={
         grade ? (
-          <Text
-            component="span"
-            title={grade.label}
-            ms={tableLayout ? undefined : 4}
-            aria-label={grade.label}
-            size="xs"
-            c="dimmed"
-            fw={600}
-          >
-            {grade.symbol}
-          </Text>
+          grade.icon ? (
+            <img
+              src={grade.icon}
+              alt={grade.label}
+              title={grade.label}
+              width={16}
+              height={16}
+              style={{
+                display: "inline-block",
+                verticalAlign: "middle",
+                marginLeft: tableLayout ? undefined : 4,
+              }}
+            />
+          ) : (
+            <Text
+              component="span"
+              title={grade.label}
+              ms={tableLayout ? undefined : 4}
+              aria-label={grade.label}
+              size="xs"
+              c="dimmed"
+              fw={600}
+            >
+              {grade.symbol}
+            </Text>
+          )
         ) : tableLayout && scoreText ? (
           <Text component="span" size="xs" c="dimmed">
             {scoreText}
@@ -257,6 +272,7 @@ export default memo(CompleteMoveCell, (prev, next) => {
     prev.tableLayout === next.tableLayout &&
     prev.scoreText === next.scoreText &&
     prev.grade?.label === next.grade?.label &&
-    prev.grade?.symbol === next.grade?.symbol
+    prev.grade?.symbol === next.grade?.symbol &&
+    prev.grade?.icon === next.grade?.icon
   );
 });

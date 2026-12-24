@@ -1,7 +1,7 @@
 import { Box } from "@mantine/core";
 import type { Color, Square } from "chessops";
 import type { ReactNode } from "react";
-import { ANNOTATION_INFO, type Annotation } from "@/utils/annotation";
+import { ANNOTATION_ICONS, type Annotation } from "@/utils/annotation";
 import { squareToCoordinates } from "@/utils/chessops";
 
 export default function AnnotationHint({
@@ -14,7 +14,7 @@ export default function AnnotationHint({
   orientation: Color;
 }) {
   const { file, rank } = squareToCoordinates(square, orientation);
-  const color = ANNOTATION_INFO[annotation]?.color || "gray";
+  const icon = ANNOTATION_ICONS[annotation];
 
   return (
     <Box
@@ -27,32 +27,39 @@ export default function AnnotationHint({
       }}
     >
       <Box pl="90%">
-        {
-          <Box
-            style={{
-              transform: "translateY(-40%) translateX(-50%)",
-              zIndex: 100,
-              filter: "url(#shadow)",
-              overflow: "initial",
-              borderRadius: "50%",
-            }}
-            w="45%"
-            h="45%"
-            pos="absolute"
-            bg={color}
-            variant="filled"
-          >
-            <svg viewBox="0 0 100 100">
-              <title>{annotation}</title>
-              <defs>
-                <filter id="shadow">
-                  <feDropShadow dx="0" dy="1" floodOpacity="0.3" stdDeviation="0" />
-                </filter>
-              </defs>
-              <g>{glyphToSvg[annotation]}</g>
-            </svg>
-          </Box>
-        }
+        <Box
+          style={{
+            transform: "translateY(-40%) translateX(-50%)",
+            zIndex: 100,
+            pointerEvents: "none",
+          }}
+          w="45%"
+          h="45%"
+          pos="absolute"
+        >
+          {icon ? (
+            <img src={icon} alt={annotation} style={{ width: "100%", height: "100%" }} />
+          ) : (
+            <Box
+              style={{
+                background: "#8b949e",
+                border: "2px solid #fff",
+                boxShadow: "0 2px 5px rgba(0, 0, 0, 0.35)",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              w="100%"
+              h="100%"
+            >
+              <svg viewBox="0 0 100 100" style={{ width: "62%", height: "62%" }}>
+                <title>{annotation}</title>
+                <g>{glyphToSvg[annotation]}</g>
+              </svg>
+            </Box>
+          )}
+        </Box>
       </Box>
     </Box>
   );
