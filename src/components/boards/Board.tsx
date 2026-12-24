@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { match } from "ts-pattern";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import type { Score } from "@/bindings";
 import { Chessground, type ChessgroundRef } from "@/chessground/Chessground";
 import {
   autoPromoteAtom,
@@ -50,7 +51,12 @@ import { keyMapAtom } from "@/state/keybinds";
 import classes from "@/styles/Chessboard.module.css";
 import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
 import { getMoveDestination, getVariationLine } from "@/utils/chess";
-import { chessopsError, forceEnPassant, positionFromFen } from "@/utils/chessops";
+import {
+  chessopsError,
+  forceEnPassant,
+  positionFromFen,
+  squareToCoordinates,
+} from "@/utils/chessops";
 import { getTabFile, getTabGameNumber } from "@/utils/tabs";
 import ShowMaterial from "../common/ShowMaterial";
 import { TreeStateContext } from "../common/TreeStateContext";
@@ -83,6 +89,7 @@ interface ChessboardProps {
   onMove?: (uci: string) => void;
   cgRef?: React.Ref<ChessgroundRef>;
   enablePremoves?: boolean;
+  liveEvaluation?: { score: Score | null; grade?: { label: string; symbol: string } };
 }
 
 function Board({
@@ -98,6 +105,7 @@ function Board({
   onMove,
   cgRef,
   enablePremoves = false,
+  liveEvaluation,
 }: ChessboardProps) {
   const { t } = useTranslation();
 
@@ -370,6 +378,10 @@ function Board({
   useHotkeys(keyMap.TOGGLE_EVAL_BAR.keys, () => setEvalOpen((e) => !e));
 
   const square = getMoveDestination(currentNode);
+  const gradeSquare =
+    !is3d && square !== undefined && liveEvaluation?.grade
+      ? squareToCoordinates(square, orientation)
+      : undefined;
 
   const lastMove =
     currentNode.move && square !== undefined
@@ -464,7 +476,12 @@ function Board({
                   </ActionIcon>
                 </Center>
               )}
-              {evalOpen && <EvalBar score={currentNode.score || null} orientation={orientation} />}
+              {evalOpen && (
+                <EvalBar
+                  score={liveEvaluation ? liveEvaluation.score : currentNode.score}
+                  orientation={orientation}
+                />
+              )}
             </Box>
             <Box
               style={
@@ -506,6 +523,19 @@ function Board({
                 orientation={orientation}
               />
 
+              {gradeSquare && liveEvaluation?.grade && (
+                <div
+                  className={classes.liveGrade}
+                  style={{
+                    left: `${gradeSquare.file * 12.5 - 1.5}%`,
+                    bottom: `${gradeSquare.rank * 12.5 - 1.5}%`,
+                  }}
+                  role="img"
+                  aria-label={liveEvaluation.grade.label}
+                >
+                  {liveEvaluation.grade.symbol}
+                </div>
+              )}
               <Chessground
                 ref={cgRef}
                 setBoardFen={setBoardFen}

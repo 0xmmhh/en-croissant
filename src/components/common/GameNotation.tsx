@@ -26,7 +26,7 @@ import {
 } from "@tabler/icons-react";
 import equal from "fast-deep-equal";
 import { useAtom, useAtomValue } from "jotai";
-import React, { memo, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, memo, useContext, useEffect, useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
@@ -48,14 +48,19 @@ import styles from "./GameNotation.module.css";
 import OpeningName from "./OpeningName";
 import { makeLan } from "@/utils/chess";
 
+type MoveGrades = ReadonlyMap<number, { label: string; symbol: string }>;
+const MoveGradesContext = createContext<MoveGrades | undefined>(undefined);
+
 function GameNotation({
   topBar,
   controls,
   showBranchChoices,
+  moveGrades,
 }: {
   topBar?: boolean;
   controls?: React.ReactNode;
   showBranchChoices?: boolean;
+  moveGrades?: MoveGrades;
 }) {
   const store = useContext(TreeStateContext)!;
   const position = useStore(store, (s) => s.position);
@@ -118,13 +123,15 @@ function GameNotation({
                     <Comment comment={rootComment} />
                   </Box>
                 )}
-                {tableView ? (
-                  <TableNotation targetRef={targetRef} />
-                ) : (
-                  <Box pt="md" px="sm">
-                    <RenderVariationTree targetRef={targetRef} nodePath={[]} first />
-                  </Box>
-                )}
+                <MoveGradesContext.Provider value={moveGrades}>
+                  {tableView ? (
+                    <TableNotation targetRef={targetRef} />
+                  ) : (
+                    <Box pt="md" px="sm">
+                      <RenderVariationTree targetRef={targetRef} nodePath={[]} first />
+                    </Box>
+                  )}
+                </MoveGradesContext.Provider>
               </Box>
               <Box pb="md">
                 {headers.result !== "*" && (
@@ -241,8 +248,14 @@ function NotationMove({
   const showComments = useAtomValue(currentShowCommentsAtom);
   const moveNotationType = useAtomValue(moveNotationTypeAtom);
 
+  const moveGrades = useContext(MoveGradesContext);
+  const grade = nodePath.every((index) => index === 0)
+    ? moveGrades?.get(nodePath.length)
+    : undefined;
+
   return (
     <CompleteMoveCell
+      grade={grade}
       targetRef={targetRef}
       annotations={node.annotations}
       comment={node.comment}

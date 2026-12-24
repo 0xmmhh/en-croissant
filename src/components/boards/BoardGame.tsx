@@ -11,6 +11,7 @@ import {
   ScrollArea,
   SegmentedControl,
   Stack,
+  Tabs,
   Text,
 } from "@mantine/core";
 import { useToggle } from "@mantine/hooks";
@@ -46,6 +47,7 @@ import {
   currentGameIdAtom,
   currentGameStateAtom,
   currentPlayersAtom,
+  enginesAtom,
   gameInputColorAtom,
   gameOpeningBookEnabledAtom,
   gameOpeningBookMaxPlyAtom,
@@ -55,8 +57,10 @@ import {
   gameSameTimeControlAtom,
   tabsAtom,
 } from "@/state/atoms";
+import { getMainLine, getVariationLine } from "@/utils/chess";
+import { gradeLiveMove } from "@/utils/liveMoveGrade";
 import { positionFromFen } from "@/utils/chessops";
-import type { GameHeaders } from "@/utils/treeReducer";
+import { type GameHeaders, treeIteratorMainLine } from "@/utils/treeReducer";
 import { unwrap } from "@/utils/unwrap";
 import EngineLogsView from "../common/EngineLogsView";
 import FileInput from "../common/FileInput";
@@ -67,6 +71,8 @@ import { TreeStateContext } from "../common/TreeStateContext";
 import Board from "./Board";
 import BoardControls from "./BoardControls";
 import EditingCard from "./EditingCard";
+import LiveAnalysisPanel, { liveGradeLabel, liveGradeSymbols } from "./LiveAnalysisPanel";
+import { terminalScore, useLiveGameAnalysis } from "./useLiveGameAnalysis";
 import { OpponentForm, type OpponentSettings } from "./OpponentForm";
 
 function gameResultToOutcome(result: GameResult): Outcome {
@@ -138,6 +144,54 @@ function BoardGame() {
   const [whiteTime, setWhiteTime] = useState<number | null>(null);
   const [blackTime, setBlackTime] = useState<number | null>(null);
   const [gameId, setGameId] = useAtom(currentGameIdAtom);
+  const [liveEnabled, setLiveEnabled] = useState(true);
+  const [liveRetry, setLiveRetry] = useState(0);
+  const engines = useAtomValue(enginesAtom);
+  const stockfish = engines?.find(
+    (engine) =>
+      engine.type === "local" &&
+      engine.loaded &&
+      /stockfish/i.test(`${engine.name} ${engine.path.split(/[\\/]/).at(-1)}`),
+  );
+  const currentNode = useStore(store, (state) => state.currentNode());
+  const position = useStore(store, (state) => state.position);
+  const live = useLiveGameAnalysis(
+    store,
+    stockfish?.type === "local" ? stockfish.path : undefined,
+    liveEnabled && gameState !== "settingUp",
+    gameId,
+    liveRetry,
+  );
+  const ply = position.length;
+  const displayedMoves = useMemo(() => getVariationLine(root, position), [root, position]);
+  const analysisMatchesBoard =
+    liveEnabled &&
+    live?.fen === root.fen &&
+    displayedMoves.every((move, index) => move === live.moves[index]);
+  const lines = analysisMatchesBoard ? live?.lines[ply] : undefined;
+  const finishedPosition = analysisMatchesBoard ? terminalScore(currentNode.fen) : null;
+  const score = finishedPosition ?? lines?.[0]?.score ?? null;
+  const moveGrades = useMemo(() => {
+    const grades = new Map<number, { label: string; symbol: string }>();
+    if (!liveEnabled || gameState === "settingUp" || live?.fen !== root.fen) return grades;
+    const mainline = getMainLine(root);
+    for (const { node, position } of treeIteratorMainLine(root)) {
+      const index = position.length;
+      if (!index) continue;
+      const move = mainline[index - 1];
+      if (!move || live.moves[index - 1] !== move) break;
+      const before = live.lines[index - 1];
+      const after = live.lines[index]?.[0]?.score ?? terminalScore(node.fen);
+      const grade =
+        before && after
+          ? gradeLiveMove(before, after, move, node.halfMoves % 2 ? "white" : "black")
+          : undefined;
+      if (grade)
+        grades.set(index, { label: liveGradeLabel(grade, t), symbol: liveGradeSymbols[grade] });
+    }
+    return grades;
+  }, [live, liveEnabled, gameState, root, t]);
+  const grade = analysisMatchesBoard ? moveGrades.get(ply) : undefined;
 
   const [logsOpened, toggleLogsOpened] = useToggle();
   const [logsColor, setLogsColor] = useState<"white" | "black">("white");
@@ -610,6 +664,14 @@ function BoardGame() {
           selectedPiece={selectedPiece}
           cgRef={cgRef}
           enablePremoves={isPlayerVsEngine && gameState === "playing"}
+          liveEvaluation={
+            liveEnabled && gameState !== "settingUp"
+              ? {
+                  score,
+                  grade,
+                }
+              : undefined
+          }
         />
       </BoardPanePortal>
       <BoardPanePortal pane="topRight">
@@ -737,16 +799,39 @@ function BoardGame() {
                   </ScrollArea>
 
                   <Divider pb="sm" />
-                  <Button onClick={startGame} fullWidth variant="light" disabled={error !== null}>
+                  <Button onClick={startGame} fullWidth variant="filled" disabled={error !== null}>
                     {t("Board.Opponent.StartGame")}
                   </Button>
                 </Stack>
               )}
               {(gameState === "playing" || gameState === "gameOver") && (
                 <Stack h="100%">
-                  <Box flex={1}>
-                    <GameInfo headers={headers} />
-                  </Box>
+                  <Tabs
+                    defaultValue="live"
+                    style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}
+                  >
+                    <Tabs.List grow>
+                      <Tabs.Tab value="live">{t("Board.Live.Analysis", "Live analysis")}</Tabs.Tab>
+                      <Tabs.Tab value="info">{t("Board.Tabs.Info")}</Tabs.Tab>
+                    </Tabs.List>
+                    <Tabs.Panel value="live" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+                      <LiveAnalysisPanel
+                        engine={stockfish?.name}
+                        enabled={liveEnabled}
+                        toggle={setLiveEnabled}
+                        retry={() => setLiveRetry((attempt) => attempt + 1)}
+                        error={live?.error}
+                        lines={lines}
+                        score={score}
+                        terminal={!!finishedPosition}
+                        san={currentNode.san}
+                        grade={grade}
+                      />
+                    </Tabs.Panel>
+                    <Tabs.Panel value="info" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+                      <GameInfo headers={headers} />
+                    </Tabs.Panel>
+                  </Tabs>
                   <Group grow>
                     {gameState === "playing" && (
                       <Button
@@ -799,6 +884,7 @@ function BoardGame() {
           <Stack h="100%" gap="xs">
             <GameNotation
               topBar
+              moveGrades={moveGrades}
               controls={
                 <BoardControls
                   editingMode={gameState === "settingUp" && editingMode}

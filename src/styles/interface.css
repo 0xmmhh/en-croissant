@@ -1,43 +1,3 @@
-@font-face {
-  font-family: OpenMono;
-  src: url("/fonts/openmono/OpenMono-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: OpenMono;
-  src: url("/fonts/openmono/OpenMono-Medium.woff2") format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: OpenMono;
-  src: url("/fonts/openmono/OpenMono-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: OpenMono;
-  src: url("/fonts/openmono/OpenMono-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: OpenMono;
-  src: url("/fonts/openmono/OpenMono-Italic.woff2") format("woff2");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-
 /* Use the same surfaces in the app shell and in portals mounted on body. */
 html[data-mantine-color-scheme="dark"] {
   --ui-card: #111113;
@@ -65,7 +25,6 @@ html[data-mantine-color-scheme="dark"] {
   --mantine-shadow-sm: 0 2px 6px rgb(0 0 0 / 8%);
   --mantine-shadow-md: 0 4px 16px rgb(0 0 0 / 14%);
   -webkit-font-smoothing: antialiased;
-  font-variant-ligatures: none;
 }
 
 .mantine-AppShell-navbar,

@@ -121,46 +121,54 @@ export function BoardWorkspace({
 
   return (
     <BoardPaneTargets.Provider value={targets}>
-      <Mosaic<BoardPane>
-        value={visibleLayout(full, hidden)}
-        onChange={(node) => {
-          if (!node) return;
-          setSaved({ currentNode: updateSplits(full, node, hidden) });
-        }}
-        resize={{ minimumPaneSizePercentage: 0 }}
-        renderTile={(pane) => (
-          <section className={classes.pane} aria-label={pane === "left" ? undefined : labels[pane]}>
-            {pane === "left" ? (
-              closed.length > 0 && (
-                <div className={classes.restore}>
-                  {closed.map((closedPane) => (
-                    <Button
-                      key={closedPane}
-                      size="compact-xs"
-                      variant="default"
-                      onClick={() => setHidden({ ...hidden, [closedPane]: false })}
-                    >
-                      {t("Board.Panels.Show", "Show {{panel}}", { panel: labels[closedPane] })}
-                    </Button>
-                  ))}
-                </div>
-              )
-            ) : (
-              <div className={classes.header}>
-                <span>{labels[pane]}</span>
-                <ActionIcon
-                  size="sm"
-                  aria-label={t("Board.Panels.Close", "Close {{panel}}", { panel: labels[pane] })}
-                  onClick={() => setHidden({ ...hidden, [pane]: true })}
-                >
-                  <IconX size="0.875rem" />
-                </ActionIcon>
-              </div>
-            )}
-            <div className={classes.content} ref={targetRefs[pane]} />
-          </section>
+      <div className={classes.workspace}>
+        {closed.length > 0 && (
+          <div className={classes.restore}>
+            {closed.map((closedPane) => (
+              <Button
+                key={closedPane}
+                size="compact-xs"
+                variant="default"
+                onClick={() => setHidden({ ...hidden, [closedPane]: false })}
+              >
+                {t("Board.Panels.Show", "Show {{panel}}", { panel: labels[closedPane] })}
+              </Button>
+            ))}
+          </div>
         )}
-      />
+        <div className={classes.layout}>
+          <Mosaic<BoardPane>
+            value={visibleLayout(full, hidden)}
+            onChange={(node) => {
+              if (!node) return;
+              setSaved({ currentNode: updateSplits(full, node, hidden) });
+            }}
+            resize={{ minimumPaneSizePercentage: 0 }}
+            renderTile={(pane) => (
+              <section
+                className={classes.pane}
+                aria-label={pane === "left" ? undefined : labels[pane]}
+              >
+                {pane !== "left" && (
+                  <div className={classes.header}>
+                    <span>{labels[pane]}</span>
+                    <ActionIcon
+                      size="sm"
+                      aria-label={t("Board.Panels.Close", "Close {{panel}}", {
+                        panel: labels[pane],
+                      })}
+                      onClick={() => setHidden({ ...hidden, [pane]: true })}
+                    >
+                      <IconX size="0.875rem" />
+                    </ActionIcon>
+                  </div>
+                )}
+                <div className={classes.content} ref={targetRefs[pane]} />
+              </section>
+            )}
+          />
+        </div>
+      </div>
       {children}
     </BoardPaneTargets.Provider>
   );

@@ -467,6 +467,8 @@ pub struct AnalysisOptions {
     pub annotate_novelties: bool,
     pub reference_db: Option<PathBuf>,
     pub reversed: bool,
+    #[specta(optional)]
+    pub start_ply: Option<u32>,
 }
 
 #[tauri::command]
@@ -521,7 +523,11 @@ async fn run_analysis(
     let castling_mode = CastlingMode::detect(&setup);
 
     let mut chess: Chess = setup.position(castling_mode)?;
-    let mut fens: Vec<(Fen, Vec<String>, bool)> = vec![(fen, vec![], false)];
+    let start_ply = options.start_ply.unwrap_or(0) as usize;
+    let mut fens = Vec::new();
+    if start_ply == 0 {
+        fens.push((fen, Vec::new(), false));
+    }
 
     options
         .moves
@@ -533,7 +539,7 @@ async fn run_analysis(
             let previous_pos = chess.clone();
             chess.play_unchecked(m);
             let current_pos = chess.clone();
-            if !chess.is_game_over() {
+            if i + 1 >= start_ply && !chess.is_game_over() {
                 let prev_eval = naive_eval(&previous_pos);
                 let cur_eval = -naive_eval(&current_pos);
                 fens.push((
@@ -552,13 +558,15 @@ async fn run_analysis(
     let mut novelty_found = false;
 
     for (i, (_, moves, is_sacrifice)) in fens.iter().enumerate() {
-        update_progress(
-            &state.progress_state,
-            &app,
-            id.clone(),
-            (i as f32 / fens.len() as f32) * 100.0,
-            false,
-        )?;
+        if options.start_ply.is_none() {
+            update_progress(
+                &state.progress_state,
+                &app,
+                id.clone(),
+                (i as f32 / fens.len() as f32) * 100.0,
+                false,
+            )?;
+        }
 
         let mut extra_options = uci_options.clone();
         if !extra_options.iter().any(|x| x.name == "MultiPV") {
@@ -590,6 +598,12 @@ async fn run_analysis(
                     if let Ok(best_moves) =
                         parse_uci_attrs(attrs, &proc.options.fen.parse()?, moves)
                     {
+                        if options.start_ply.is_some()
+                            && (best_moves.score.lower_bound == Some(true)
+                                || best_moves.score.upper_bound == Some(true))
+                        {
+                            continue;
+                        }
                         let multipv = best_moves.multipv;
                         let cur_depth = best_moves.depth;
                         if multipv as usize == proc.best_moves.len() + 1 {
@@ -647,7 +661,9 @@ async fn run_analysis(
             }
         }
     }
-    update_progress(&state.progress_state, &app, id.clone(), 100.0, true)?;
+    if options.start_ply.is_none() {
+        update_progress(&state.progress_state, &app, id, 100.0, true)?;
+    }
     Ok(analysis)
 }
 

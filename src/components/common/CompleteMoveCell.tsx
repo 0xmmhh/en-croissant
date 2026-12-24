@@ -141,6 +141,7 @@ function CompleteMoveCell({
   targetRef,
   tableLayout,
   scoreText,
+  grade,
 }: {
   halfMoves: number;
   comment: string;
@@ -153,6 +154,7 @@ function CompleteMoveCell({
   targetRef: React.RefObject<HTMLSpanElement | null>;
   tableLayout?: boolean;
   scoreText?: string;
+  grade?: { label: string; symbol: string };
 }) {
   const store = useContext(TreeStateContext)!;
   const isStart = useStore(store, (s) => equal(movePath, s.headers.start));
@@ -187,7 +189,19 @@ function CompleteMoveCell({
       }}
       fullWidth={tableLayout}
       rightAccessory={
-        tableLayout && scoreText ? (
+        grade ? (
+          <Text
+            component="span"
+            title={grade.label}
+            ms={tableLayout ? undefined : 4}
+            aria-label={grade.label}
+            size="xs"
+            c="dimmed"
+            fw={600}
+          >
+            {grade.symbol}
+          </Text>
+        ) : tableLayout && scoreText ? (
           <Text component="span" size="xs" c="dimmed">
             {scoreText}
           </Text>
@@ -241,6 +255,8 @@ export default memo(CompleteMoveCell, (prev, next) => {
     equal(prev.movePath, next.movePath) &&
     prev.halfMoves === next.halfMoves &&
     prev.tableLayout === next.tableLayout &&
-    prev.scoreText === next.scoreText
+    prev.scoreText === next.scoreText &&
+    prev.grade?.label === next.grade?.label &&
+    prev.grade?.symbol === next.grade?.symbol
   );
 });
