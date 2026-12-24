@@ -1,24 +1,15 @@
-.tab {
-  padding-right: 9px;
-  height: 2.2rem;
+.tab[data-variant="default"] {
+  padding-inline: 0.875rem 0.5625rem;
+  height: 2.5625rem;
+  border: 0;
+  background: transparent;
+  color: var(--mantine-color-dimmed);
 }
 
-[data-mantine-color-scheme="light"] .tab {
-  background-color: transparent;
-  color: var(--mantine-color-gray-7);
-}
-
-[data-mantine-color-scheme="dark"] .tab {
-  background-color: transparent;
-  color: var(--mantine-color-gray-4);
-}
-
-[data-mantine-color-scheme="light"] .tab:hover {
-  background-color: var(--mantine-color-gray-2);
-}
-
-[data-mantine-color-scheme="dark"] .tab:hover {
-  background-color: var(--mantine-color-dark-6);
+.tab[data-variant="default"]:hover,
+.tab.selected[data-variant="default"] {
+  color: var(--mantine-color-text);
+  background: transparent;
 }
 
 .tab:active {
@@ -26,30 +17,13 @@
 }
 
 .selected {
-  border-top: 2px solid var(--mantine-primary-color-filled);
-  border-bottom: 2px solid transparent;
-}
-
-[data-mantine-color-scheme="light"] .selected {
-  background-color: var(--mantine-color-white);
-}
-
-[data-mantine-color-scheme="dark"] .selected {
-  background-color: var(--mantine-color-dark-7);
-}
-
-[data-mantine-color-scheme="light"] .selected:hover {
-  background-color: var(--mantine-color-white);
-}
-
-[data-mantine-color-scheme="dark"] .selected:hover {
-  background-color: var(--mantine-color-dark-7);
+  box-shadow: inset 0 -2px currentColor;
 }
 
 .input {
   all: unset;
   min-width: 5rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   padding-top: 0.4rem;
   padding-bottom: 0.4rem;
   outline: none;

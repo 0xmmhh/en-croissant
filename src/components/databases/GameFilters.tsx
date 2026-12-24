@@ -294,7 +294,7 @@ export function GameFilters({
     <Stack gap="sm">
       {hasScoutfishQuery && (
         <Group justify="space-between" gap="xs">
-          <Button color="blue" variant="light" size="compact-sm" onClick={openAdvancedSearch}>
+          <Button variant="light" size="compact-sm" onClick={openAdvancedSearch}>
             {t("Databases.Game.Filters.ScoutfishActive")}
           </Button>
           {alwaysExpanded && (

@@ -243,13 +243,13 @@ function FilesPage() {
           metadata={selected as FileMetadata}
         />
       )}
-      <Group align="baseline" pl="lg" py="sm">
+      <Group align="center" gap="xs" px="md" pt="md">
         <Title>{t("Files.Title")}</Title>
         <OpenFolderButton folder={documentDir} />
       </Group>
 
       <Group grow flex={1} style={{ overflow: "hidden" }} px="md" pb="md">
-        <Paper withBorder style={{ borderWidth: 2 }} h="100%">
+        <Paper withBorder radius="md" h="100%">
           <Stack ref={dropzoneRef} gap={0} h="100%" style={{ overflow: "hidden" }}>
             <Group p="xs" gap="xs">
               <PageSearch value={search} onChange={setSearch} />
@@ -317,7 +317,7 @@ function FilesPage() {
               onConfirm={handleConfirmDelete}
             />
             {selected.type === "file" ? (
-              <Paper withBorder style={{ borderWidth: 2 }} pt="md" h="100%">
+              <Paper withBorder radius="md" pt="md" h="100%">
                 <FileCard
                   selected={selected}
                   games={games}
@@ -326,7 +326,7 @@ function FilesPage() {
                 />
               </Paper>
             ) : (
-              <Paper withBorder style={{ borderWidth: 2 }} p="md" h="100%">
+              <Paper withBorder radius="md" p="md" h="100%">
                 <Center h="100%">
                   <Stack align="center" gap="xs">
                     <ThemeIcon size={80} radius="100%" variant="light" color="gray">
@@ -346,7 +346,7 @@ function FilesPage() {
             )}
           </>
         ) : (
-          <Paper withBorder style={{ borderWidth: 2 }} p="md" h="100%">
+          <Paper withBorder radius="md" p="md" h="100%">
             <Center h="100%">
               <Stack align="center" gap="sm">
                 <ThemeIcon size={80} radius="100%" variant="light" color="gray">

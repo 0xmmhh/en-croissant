@@ -135,7 +135,7 @@ function TelemetrySwitch() {
     <Switch
       onLabel={t("Common.On")}
       offLabel={t("Common.Off")}
-      size="lg"
+      size="md"
       checked={enabled}
       onChange={(event) => {
         const newValue = event.currentTarget.checked;

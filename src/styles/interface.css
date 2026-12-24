@@ -1,0 +1,153 @@
+/* Use the same surfaces in the app shell and in portals mounted on body. */
+html[data-mantine-color-scheme="dark"] {
+  --ui-card: #111113;
+  --ui-muted: #27272a;
+  --ui-border: #27272a;
+  --ui-primary: #fafafa;
+  --ui-primary-hover: #e4e4e7;
+  --ui-on-primary: #18181b;
+  --mantine-color-body: #09090b;
+  --mantine-color-text: #fafafa;
+  --mantine-color-dimmed: #a1a1aa;
+  --mantine-color-zinc-text: #e4e4e7;
+  --mantine-color-zinc-outline: #d4d4d8;
+  --mantine-color-zinc-light-color: #e4e4e7;
+}
+
+html[data-mantine-color-scheme="light"] {
+  --ui-card: #fff;
+  --ui-muted: #f4f4f5;
+  --ui-border: #e4e4e7;
+  --ui-primary: #18181b;
+  --ui-primary-hover: #27272a;
+  --ui-on-primary: #fafafa;
+  --mantine-color-body: #fff;
+  --mantine-color-text: #09090b;
+  --mantine-color-dimmed: #71717a;
+}
+
+html[data-mantine-color-scheme] {
+  --mantine-color-default: var(--mantine-color-body);
+  --mantine-color-default-color: var(--mantine-color-text);
+  --mantine-color-default-border: var(--ui-border);
+  --mantine-color-default-hover: var(--ui-muted);
+  --mantine-color-placeholder: var(--mantine-color-dimmed);
+  --mantine-color-anchor: var(--mantine-color-text);
+  --mantine-color-bright: var(--mantine-color-text);
+  --mantine-shadow-xs: 0 1px 2px rgb(0 0 0 / 5%);
+  --mantine-shadow-sm: 0 2px 6px rgb(0 0 0 / 8%);
+  --mantine-shadow-md: 0 4px 16px rgb(0 0 0 / 14%);
+  -webkit-font-smoothing: antialiased;
+}
+
+.mantine-AppShell-navbar,
+.mantine-AppShell-header {
+  background: var(--ui-card);
+  border-color: var(--ui-border);
+}
+
+.mantine-AppShell-navbar {
+  padding-block: 0.625rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mantine-Card-root,
+.mantine-Paper-root[data-with-border],
+.mantine-Modal-content,
+.mantine-Modal-header,
+.mantine-Drawer-content,
+.mantine-Drawer-header,
+.mantine-Popover-dropdown,
+.mantine-Menu-dropdown,
+.mantine-Notification-root {
+  background-color: var(--ui-card);
+  border-color: var(--ui-border);
+}
+
+.mantine-Modal-content,
+.mantine-Menu-dropdown,
+.mantine-Popover-dropdown {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.mantine-Title-root,
+.mantine-Modal-title,
+.mantine-Drawer-title {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.mantine-Button-root,
+.mantine-InputWrapper-label,
+.mantine-Tabs-tab {
+  font-weight: 500;
+}
+
+.mantine-Button-root {
+  --button-height-sm: 2rem;
+  --button-padding-x-sm: 0.75rem;
+}
+
+.mantine-Input-input[data-variant="default"]:not([data-error]) {
+  --input-bg: var(--mantine-color-body);
+  --input-bd: var(--ui-border);
+}
+
+.mantine-Input-input:not([data-error]):focus-within,
+.mantine-Input-input:not([data-error])[data-expanded] {
+  border-color: var(--mantine-color-gray-5);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mantine-color-gray-5) 22%, transparent);
+}
+
+:where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--mantine-color-gray-5);
+  outline-offset: -2px;
+}
+
+.mantine-Kbd-root {
+  background-color: var(--ui-muted);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--mantine-radius-xs);
+  color: var(--mantine-color-text);
+  font-weight: 500;
+}
+
+.mantine-Menu-item,
+.mantine-Combobox-option {
+  font-size: var(--mantine-font-size-sm);
+  border-radius: var(--mantine-radius-xs);
+}
+
+.mantine-Menu-item:not([data-disabled]):hover,
+.mantine-Combobox-option[data-combobox-selected],
+.mantine-SegmentedControl-root {
+  background-color: var(--ui-muted);
+}
+
+.mantine-SegmentedControl-indicator {
+  background-color: var(--ui-card);
+  box-shadow: var(--mantine-shadow-xs);
+}
+
+.mantine-Tabs-tab[data-variant="default"] {
+  color: var(--mantine-color-dimmed);
+}
+
+.mantine-Tabs-tab[data-variant="default"][data-active] {
+  color: var(--mantine-color-text);
+  border-color: currentColor;
+}
+
+.mantine-Table-table {
+  --table-border-color: var(--ui-border);
+  --table-hover-color: var(--ui-muted);
+  --table-striped-color: var(--ui-card);
+}
+
+.mantine-Table-th {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+}

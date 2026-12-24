@@ -9,7 +9,7 @@ export default function SettingsSwitch({ atom }: { atom: PrimitiveAtom<boolean> 
     <Switch
       onLabel={t("Common.On")}
       offLabel={t("Common.Off")}
-      size="lg"
+      size="md"
       checked={checked}
       onChange={(event) => setChecked(event.currentTarget.checked)}
       styles={{

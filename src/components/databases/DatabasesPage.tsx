@@ -150,13 +150,13 @@ export default function DatabasesPage() {
         setDatabases={mutate}
       />
 
-      <Group align="baseline" pl="lg" py="sm">
+      <Group align="center" gap="xs" px="md" pt="md">
         <Title>{t("Databases.Title")}</Title>
         <OpenFolderButton base="Database" folder={databaseDir} />
       </Group>
 
       <Group grow flex={1} style={{ overflow: "hidden" }} align="start" px="md" pb="md">
-        <Paper withBorder style={{ borderWidth: 2 }} h="100%">
+        <Paper withBorder radius="md" h="100%">
           <Stack gap={0} h="100%" style={{ overflow: "hidden" }}>
             <Group p="xs" gap="xs">
               <PageSearch value={search} onChange={setSearch} />
@@ -289,7 +289,7 @@ export default function DatabasesPage() {
         </Paper>
 
         {selectedDatabase === null ? (
-          <Paper withBorder style={{ borderWidth: 2 }} p="md" h="100%">
+          <Paper withBorder radius="md" p="md" h="100%">
             <Center h="100%">
               <Stack align="center" gap="sm">
                 <ThemeIcon size={80} radius="100%" variant="light" color="gray">
@@ -302,7 +302,7 @@ export default function DatabasesPage() {
             </Center>
           </Paper>
         ) : (
-          <Paper withBorder style={{ borderWidth: 2 }} p="md" h="100%">
+          <Paper withBorder radius="md" p="md" h="100%">
             <ScrollArea h="100%" offsetScrollbars>
               <Stack>
                 {selectedDatabase.type === "error" ? (

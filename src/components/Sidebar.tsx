@@ -3,6 +3,7 @@ import { AppShellSection, Stack, Tooltip } from "@mantine/core";
 import {
   type Icon,
   IconChess,
+  IconChessKnightFilled,
   IconCpu,
   IconDatabase,
   IconFiles,
@@ -27,11 +28,12 @@ function NavbarLink({ url, icon: Icon, label }: NavbarLinkProps) {
     <Tooltip label={label} position="right">
       <Link
         to={url}
+        aria-label={label}
         className={cx(classes.link, {
           [classes.active]: match({ to: url, fuzzy: true }) !== false,
         })}
       >
-        <Icon size="1.5rem" stroke={1.5} />
+        <Icon size="1.1875rem" stroke={1.75} />
       </Link>
     </Tooltip>
   );
@@ -59,12 +61,15 @@ export function SideBar() {
   return (
     <>
       <AppShellSection grow>
-        <Stack justify="center" gap={0}>
+        <Stack align="center" gap={4}>
+          <div className={classes.logo} aria-hidden>
+            <IconChessKnightFilled size="1.25rem" />
+          </div>
           {links}
         </Stack>
       </AppShellSection>
       <AppShellSection>
-        <Stack justify="center" gap={0}>
+        <Stack align="center" gap={4}>
           <NavbarLink icon={IconSettings} label={t("SideBar.Settings")} url="/settings" />
         </Stack>
       </AppShellSection>

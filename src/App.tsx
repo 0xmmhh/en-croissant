@@ -51,6 +51,8 @@ import "mantine-contextmenu/styles.css";
 import "mantine-datatable/styles.css";
 
 import "@/styles/global.css";
+import "@/styles/interface.css";
+import { theme as baseTheme } from "@/styles/theme";
 
 import { commands } from "./bindings";
 import { handleDeepLink, openCommandLineFile } from "./utils/launch";
@@ -259,22 +261,8 @@ export default function App() {
   }, [setDatabaseConversionState]);
 
   const theme = createTheme({
-    defaultRadius: "sm",
+    ...baseTheme,
     primaryColor,
-    colors: {
-      dark: [
-        "#C1C2C5",
-        "#A6A7AB",
-        "#909296",
-        "#5c5f66",
-        "#373A40",
-        "#2C2E33",
-        "#25262b",
-        "#1A1B1E",
-        "#141517",
-        "#101113",
-      ],
-    },
     components: {
       ActionIcon: ActionIcon.extend({
         defaultProps: {

@@ -401,7 +401,7 @@ function RootLayout() {
   return (
     <AppShell
       navbar={{
-        width: "3rem",
+        width: "3.25rem",
         breakpoint: 0,
         collapsed: {
           desktop: !showSidebar,
