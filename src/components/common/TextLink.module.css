@@ -1,0 +1,12 @@
+.link {
+  color: var(--mantine-color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--mantine-color-dimmed);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 120ms ease;
+}
+
+.link:hover {
+  text-decoration-color: currentColor;
+}

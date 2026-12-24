@@ -8,6 +8,8 @@ import { useTranslation } from "react-i18next";
 import useSWR from "swr/immutable";
 import { match } from "ts-pattern";
 import { useStore } from "zustand";
+import linkClasses from "@/components/common/TextLink.module.css";
+import tabsClasses from "@/components/common/VerticalTabs.module.css";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
 import {
   currentDbTabAtom,
@@ -266,7 +268,7 @@ function DatabasePanel() {
         flex={1}
         style={{ overflow: "hidden" }}
       >
-        <Tabs.List>
+        <Tabs.List className={tabsClasses.verticalTabs}>
           <Tabs.Tab value="stats">{t("Board.Database.Stats")}</Tabs.Tab>
           <Tabs.Tab value="games">{t("Board.Database.Games")}</Tabs.Tab>
           <Tabs.Tab value="options">{t("Board.Database.Options")}</Tabs.Tab>
@@ -343,7 +345,10 @@ function PanelWithError(props: {
   if (props.missingExplorerToken && props.type !== "local") {
     children = (
       <Alert color="yellow">
-        {t("Board.Database.ExplorerAuthRequired1")} <Link to="/accounts">{t("SideBar.User")}</Link>{" "}
+        {t("Board.Database.ExplorerAuthRequired1")}{" "}
+        <Link className={linkClasses.link} to="/accounts">
+          {t("SideBar.User")}
+        </Link>{" "}
         {t("Board.Database.ExplorerAuthRequired2")}
       </Alert>
     );

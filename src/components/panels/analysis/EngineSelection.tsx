@@ -5,6 +5,7 @@ import { useAtom, useAtomValue } from "jotai";
 import { memo } from "react";
 import { Trans } from "react-i18next";
 import LocalImage from "@/components/common/LocalImage";
+import linkClasses from "@/components/common/TextLink.module.css";
 import { activeTabAtom, enginesAtom } from "@/state/atoms";
 import { type Engine, stopEngine } from "@/utils/engines";
 
@@ -55,7 +56,7 @@ function EngineSelection() {
             <Trans
               i18nKey="Engines.Selection.None"
               components={{
-                addEngineLink: <Link to="/engines" />,
+                addEngineLink: <Link className={linkClasses.link} to="/engines" />,
               }}
             />
           </Text>

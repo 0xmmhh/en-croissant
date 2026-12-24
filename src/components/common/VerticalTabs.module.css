@@ -1,0 +1,28 @@
+.verticalTabs {
+  align-items: flex-start;
+  padding-inline: 0.25rem;
+}
+
+.verticalTabs :global(.mantine-Tabs-tab[data-variant="default"]) {
+  width: fit-content;
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  padding: 0.25rem 0.5rem;
+  margin-bottom: 2px;
+  color: var(--mantine-color-dimmed);
+  line-height: 1.25;
+}
+
+.verticalTabs :global(.mantine-Tabs-tab[data-variant="default"]:hover) {
+  background-color: var(--ui-muted);
+  color: var(--mantine-color-text);
+}
+
+.verticalTabs :global(.mantine-Tabs-tab[data-variant="default"][data-active]) {
+  border: 0;
+  background-color: var(--ui-muted);
+  color: var(--mantine-color-text);
+  font-weight: 600;
+}

@@ -38,7 +38,7 @@ import {
 import { getVariationLine } from "@/utils/chess";
 import { getPiecesCount, hasCaptures, isOp1, positionFromFen } from "@/utils/chessops";
 import type { Engine } from "@/utils/engines";
-import { getInitials } from "@/utils/format";
+import tabsClasses from "@/components/common/VerticalTabs.module.css";
 import BestMoves, { arrowColors } from "./BestMoves";
 import EngineSelection from "./EngineSelection";
 import LogsPanel from "./LogsPanel";
@@ -98,7 +98,7 @@ function AnalysisPanel() {
         }}
         keepMounted={false}
       >
-        <Tabs.List>
+        <Tabs.List className={tabsClasses.verticalTabs}>
           <Tabs.Tab value="engines">{t("Board.Analysis.Engines")}</Tabs.Tab>
           <Tabs.Tab value="report">{t("Board.Analysis.Report")}</Tabs.Tab>
           <Tabs.Tab value="logs" disabled={loadedEngines.length === 0}>
@@ -145,7 +145,6 @@ function AnalysisPanel() {
                         engine={engine}
                         fen={rootFen}
                         moves={moves}
-                        shorten={loadedEngines.length > 3}
                         i={i}
                       />
                     ))}
@@ -287,17 +286,20 @@ function reorderEngines(
   return result;
 }
 
+function engineDisplayName(engine: Engine) {
+  const ratedMaia = engine.name.match(/^Maia\s*[–-]\s*.+\((\d+)\)\s*$/i);
+  return ratedMaia ? `Maia ${ratedMaia[1]}` : engine.name;
+}
+
 function EngineSummary({
   engine,
   fen,
   moves,
-  shorten,
   i,
 }: {
   engine: Engine;
   fen: string;
   moves: string[];
-  shorten: boolean;
   i: number;
 }) {
   const activeTab = useAtomValue(activeTabAtom);
@@ -309,19 +311,20 @@ function EngineSummary({
   const score = curEval && curEval.length > 0 ? curEval[0].score : null;
 
   return (
-    <Card withBorder c={arrowColors[i]?.strong} py={4} px="xs">
+    <Card withBorder c={arrowColors[i]?.strong} py={4} px="xs" style={{ minWidth: 0 }}>
       <Group gap="xs" wrap="nowrap" justify="center">
         <Text
           fw="bold"
           fz="xs"
+          title={engine.name}
           style={{
+            minWidth: 0,
             whiteSpace: "nowrap",
             overflow: "hidden",
+            textOverflow: "ellipsis",
           }}
         >
-          {(shorten && engine.name.length > 3) || engine.name.length > 10
-            ? `${getInitials(engine.name)}.`
-            : engine.name}
+          {engineDisplayName(engine)}
         </Text>
         {score ? (
           <ScoreBubble size="sm" score={score} />
