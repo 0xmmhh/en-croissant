@@ -486,6 +486,7 @@ function Board({
             gap="sm"
           >
             {showComments &&
+              !liveEvaluation?.grade &&
               currentNode.annotations.length > 0 &&
               currentNode.move &&
               square !== undefined && (

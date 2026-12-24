@@ -13,7 +13,7 @@ import { useLoaderData } from "@tanstack/react-router";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import type { Piece } from "chessops";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import {
@@ -26,12 +26,16 @@ import {
   currentTabAtom,
   currentTabSelectedAtom,
   enableAllAtom,
+  enginesAtom,
   isCompactLayoutAtom,
   practiceStateAtom,
   tabsAtom,
 } from "@/state/atoms";
 import { keyMapAtom } from "@/state/keybinds";
-import { defaultPGN } from "@/utils/chess";
+import { defaultPGN, getMainLine, getVariationLine } from "@/utils/chess";
+import { gradeLiveMove } from "@/utils/liveMoveGrade";
+import { firstAnnotationMoveGrade, liveMoveGradeToInfo, type MoveGrade } from "@/utils/moveGrades";
+import { treeIteratorMainLine } from "@/utils/treeReducer";
 import {
   getTabFile,
   isPersistentGameOrigin,
@@ -52,6 +56,7 @@ import Board from "./Board";
 import BoardControls from "./BoardControls";
 import EditingCard from "./EditingCard";
 import EvalListener from "./EvalListener";
+import { terminalScore, useLiveGameAnalysis } from "./useLiveGameAnalysis";
 
 export function AnalysisAutoSave({ tab }: { tab: Tab }) {
   const store = useContext(TreeStateContext)!;
@@ -139,6 +144,52 @@ function BoardAnalysis() {
   const practiceState = useAtomValue(practiceStateAtom);
   const isPracticeRating = practicing && practiceState.phase === "correct";
 
+  const root = useStore(store, (s) => s.root);
+  const currentNode = useStore(store, (s) => s.currentNode());
+  const position = useStore(store, (s) => s.position);
+  const reportInProgress = useStore(store, (s) => s.report.inProgress);
+  const engines = useAtomValue(enginesAtom);
+  const stockfish = engines?.find(
+    (engine) =>
+      engine.type === "local" &&
+      engine.loaded &&
+      /stockfish/i.test(`${engine.name} ${engine.path.split(/[\\/]/).at(-1)}`),
+  );
+  const live = useLiveGameAnalysis(
+    store,
+    stockfish?.type === "local" ? stockfish.path : undefined,
+    !reportInProgress && !practicing,
+    currentTab.value,
+    0,
+  );
+  const ply = position.length;
+  const displayedMoves = useMemo(() => getVariationLine(root, position), [root, position]);
+  const analysisMatchesBoard =
+    live?.fen === root.fen && displayedMoves.every((move, index) => move === live.moves[index]);
+  const lines = analysisMatchesBoard ? live?.lines[ply] : undefined;
+  const finishedPosition = analysisMatchesBoard ? terminalScore(currentNode.fen) : null;
+  const liveScore = finishedPosition ?? lines?.[0]?.score ?? null;
+  const liveMoveGrades = useMemo(() => {
+    const grades = new Map<number, MoveGrade>();
+    if (live?.fen !== root.fen) return grades;
+    const mainline = getMainLine(root);
+    for (const { node, position } of treeIteratorMainLine(root)) {
+      const index = position.length;
+      if (!index) continue;
+      const move = mainline[index - 1];
+      if (!move || live.moves[index - 1] !== move) break;
+      const before = live.lines[index - 1];
+      const after = live.lines[index]?.[0]?.score ?? terminalScore(node.fen);
+      const color = node.halfMoves % 2 ? "white" : "black";
+      const grade = before && after ? gradeLiveMove(before, after, move, color) : undefined;
+      if (grade) grades.set(index, liveMoveGradeToInfo(grade, t));
+    }
+    return grades;
+  }, [live, root, t]);
+  const annotationGrade = firstAnnotationMoveGrade(currentNode.annotations, t);
+  const liveGrade = analysisMatchesBoard ? liveMoveGrades.get(ply) : undefined;
+  const currentGrade = annotationGrade ?? liveGrade;
+
   const setPracticePath = useStore(store, (s) => s.setPracticePath);
   useEffect(() => {
     if (!practicing) {
@@ -199,6 +250,7 @@ function BoardAnalysis() {
       <DetachedEval />
       <GameNotation
         topBar
+        moveGrades={liveMoveGrades}
         showBranchChoices={!practicing}
         controls={
           <BoardControls
@@ -222,6 +274,15 @@ function BoardAnalysis() {
           editingMode={editingMode}
           boardRef={boardRef}
           selectedPiece={selectedPiece}
+          liveEvaluation={
+            currentGrade
+              ? {
+                  score: liveScore ?? currentNode.score,
+                  grade: currentGrade,
+                }
+              : undefined
+          }
+          liveLines={lines}
         />
       </BoardPanePortal>
       <BoardPanePortal pane="topRight">

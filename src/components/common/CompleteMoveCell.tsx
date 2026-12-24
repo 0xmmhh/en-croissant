@@ -19,6 +19,7 @@ import { useDeleteMove } from "@/hooks/useDeleteMove";
 import { currentTabAtom } from "@/state/atoms";
 import type { Annotation } from "@/utils/annotation";
 import { hasMorePriority, stripClock } from "@/utils/chess";
+import type { MoveGrade } from "@/utils/moveGrades";
 import { getTabFile } from "@/utils/tabs";
 import { type TreeNode, treeIterator } from "@/utils/treeReducer";
 import MoveCell from "./MoveCell";
@@ -154,7 +155,7 @@ function CompleteMoveCell({
   targetRef: React.RefObject<HTMLSpanElement | null>;
   tableLayout?: boolean;
   scoreText?: string;
-  grade?: { label: string; symbol: string; icon?: string };
+  grade?: MoveGrade;
 }) {
   const store = useContext(TreeStateContext)!;
   const isStart = useStore(store, (s) => equal(movePath, s.headers.start));
@@ -179,6 +180,7 @@ function CompleteMoveCell({
       ref={ref as RefObject<HTMLButtonElement>}
       move={move!}
       annotations={annotations}
+      hideGradeGlyphs={Boolean(grade)}
       isStart={isStart}
       isCurrentVariation={isCurrentVariation}
       onClick={() => goToMove(movePath)}

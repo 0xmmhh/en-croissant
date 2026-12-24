@@ -3,11 +3,17 @@ import { IconFlag } from "@tabler/icons-react";
 import { useAtom } from "jotai";
 import type { ReactNode, RefObject } from "react";
 import { currentShowCommentsAtom, moveNotationTypeAtom } from "@/state/atoms";
-import { ANNOTATION_INFO, type Annotation, addPieceSymbol } from "@/utils/annotation";
+import {
+  ANNOTATION_ICONS,
+  ANNOTATION_INFO,
+  type Annotation,
+  addPieceSymbol,
+} from "@/utils/annotation";
 import classes from "./MoveCell.module.css";
 
 interface MoveCellProps {
   annotations: Annotation[];
+  hideGradeGlyphs?: boolean;
   isStart: boolean;
   isCurrentVariation: boolean;
   move: string;
@@ -57,7 +63,11 @@ function MoveCell({ ref, ...props }: MoveCellProps) {
       <Box component="span" className={classes.moveText}>
         {props.isStart && <IconFlag style={{ marginRight: 5 }} size="0.875rem" />}
         {moveNotationType === "symbols" ? addPieceSymbol(props.move) : props.move}
-        {showComments ? props.annotations.join("") : ""}
+        {showComments
+          ? props.annotations
+              .filter((annotation) => !(props.hideGradeGlyphs && ANNOTATION_ICONS[annotation]))
+              .join("")
+          : ""}
       </Box>
       {props.rightAccessory && (
         <Box component="span" className={classes.rightAccessory}>

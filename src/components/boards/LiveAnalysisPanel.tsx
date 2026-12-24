@@ -1,46 +1,9 @@
 import { Badge, Button, Group, Paper, Progress, Stack, Switch, Text } from "@mantine/core";
-import { type TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BestMoves, Score } from "@/bindings";
-import { ANNOTATION_ICONS } from "@/utils/annotation";
-import type { LiveMoveGrade } from "@/utils/liveMoveGrade";
+import type { MoveGrade } from "@/utils/moveGrades";
 import { formatScore } from "@/utils/score";
-
-export function liveGradeLabel(grade: LiveMoveGrade, t: TFunction) {
-  switch (grade) {
-    case "best":
-      return t("Board.Live.Best", "Best move");
-    case "great":
-      return t("Board.Live.Great", "Great move");
-    case "good":
-      return t("Board.Live.Good", "Good move");
-    case "inaccuracy":
-      return t("Board.Live.Inaccuracy", "Inaccuracy");
-    case "mistake":
-      return t("Board.Live.Mistake", "Mistake");
-    case "blunder":
-      return t("Board.Live.Blunder", "Blunder");
-  }
-}
-
-export const liveGradeSymbols: Record<LiveMoveGrade, string> = {
-  best: "✓",
-  great: "!!",
-  good: "!",
-  inaccuracy: "?!",
-  mistake: "?",
-  blunder: "??",
-};
-
-export const liveGradeIcons: Record<LiveMoveGrade, string> = {
-  best: "/annotations/best.svg",
-  great: ANNOTATION_ICONS["!!"]!,
-  good: ANNOTATION_ICONS["!"]!,
-  inaccuracy: ANNOTATION_ICONS["?!"]!,
-  mistake: ANNOTATION_ICONS["?"]!,
-  blunder: ANNOTATION_ICONS["??"]!,
-};
 
 export default function LiveAnalysisPanel({
   engine,
@@ -63,7 +26,7 @@ export default function LiveAnalysisPanel({
   score: Score | null;
   terminal: boolean;
   san?: string | null;
-  grade?: { label: string; symbol?: string; icon?: string };
+  grade?: MoveGrade;
 }) {
   const { t } = useTranslation();
   const [showAllLines, setShowAllLines] = useState(false);

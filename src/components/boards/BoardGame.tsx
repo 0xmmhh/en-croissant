@@ -60,6 +60,7 @@ import {
 import { getMainLine, getVariationLine } from "@/utils/chess";
 import { gradeLiveMove } from "@/utils/liveMoveGrade";
 import { positionFromFen } from "@/utils/chessops";
+import { liveMoveGradeToInfo, type MoveGrade } from "@/utils/moveGrades";
 import { type GameHeaders, treeIteratorMainLine } from "@/utils/treeReducer";
 import { unwrap } from "@/utils/unwrap";
 import EngineLogsView from "../common/EngineLogsView";
@@ -71,11 +72,7 @@ import { TreeStateContext } from "../common/TreeStateContext";
 import Board from "./Board";
 import BoardControls from "./BoardControls";
 import EditingCard from "./EditingCard";
-import LiveAnalysisPanel, {
-  liveGradeIcons,
-  liveGradeLabel,
-  liveGradeSymbols,
-} from "./LiveAnalysisPanel";
+import LiveAnalysisPanel from "./LiveAnalysisPanel";
 import { terminalScore, useLiveGameAnalysis } from "./useLiveGameAnalysis";
 import { OpponentForm, type OpponentSettings } from "./OpponentForm";
 
@@ -177,29 +174,29 @@ function BoardGame() {
   const finishedPosition = analysisMatchesBoard ? terminalScore(currentNode.fen) : null;
   const score = finishedPosition ?? lines?.[0]?.score ?? null;
   const moveGrades = useMemo(() => {
-    const grades = new Map<number, { label: string; symbol: string; icon: string }>();
+    const grades = new Map<number, MoveGrade>();
     if (!liveEnabled || gameState === "settingUp" || live?.fen !== root.fen) return grades;
+    const humanColor =
+      players.white.type !== players.black.type
+        ? players.white.type === "human"
+          ? "white"
+          : "black"
+        : null;
     const mainline = getMainLine(root);
     for (const { node, position } of treeIteratorMainLine(root)) {
       const index = position.length;
       if (!index) continue;
       const move = mainline[index - 1];
       if (!move || live.moves[index - 1] !== move) break;
+      const color = node.halfMoves % 2 ? "white" : "black";
+      if (humanColor && color !== humanColor) continue;
       const before = live.lines[index - 1];
       const after = live.lines[index]?.[0]?.score ?? terminalScore(node.fen);
-      const grade =
-        before && after
-          ? gradeLiveMove(before, after, move, node.halfMoves % 2 ? "white" : "black")
-          : undefined;
-      if (grade)
-        grades.set(index, {
-          label: liveGradeLabel(grade, t),
-          symbol: liveGradeSymbols[grade],
-          icon: liveGradeIcons[grade],
-        });
+      const grade = before && after ? gradeLiveMove(before, after, move, color) : undefined;
+      if (grade) grades.set(index, liveMoveGradeToInfo(grade, t));
     }
     return grades;
-  }, [live, liveEnabled, gameState, root, t]);
+  }, [live, liveEnabled, gameState, players, root, t]);
   const grade = analysisMatchesBoard ? moveGrades.get(ply) : undefined;
 
   const [logsOpened, toggleLogsOpened] = useToggle();

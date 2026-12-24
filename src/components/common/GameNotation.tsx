@@ -41,6 +41,7 @@ import {
 } from "@/state/atoms";
 import { keyMapAtom } from "@/state/keybinds";
 import { addPieceSymbol } from "@/utils/annotation";
+import { firstAnnotationMoveGrade, type MoveGrade } from "@/utils/moveGrades";
 import { formatScore } from "@/utils/score";
 import { getNodeAtPath, type TreeNode } from "@/utils/treeReducer";
 import CompleteMoveCell from "./CompleteMoveCell";
@@ -48,7 +49,7 @@ import styles from "./GameNotation.module.css";
 import OpeningName from "./OpeningName";
 import { makeLan } from "@/utils/chess";
 
-type MoveGrades = ReadonlyMap<number, { label: string; symbol: string; icon?: string }>;
+type MoveGrades = ReadonlyMap<number, MoveGrade>;
 const MoveGradesContext = createContext<MoveGrades | undefined>(undefined);
 
 function GameNotation({
@@ -247,11 +248,12 @@ function NotationMove({
 }: LineProps & MoveAtPath & { tableLayout?: boolean }) {
   const showComments = useAtomValue(currentShowCommentsAtom);
   const moveNotationType = useAtomValue(moveNotationTypeAtom);
+  const { t } = useTranslation();
 
   const moveGrades = useContext(MoveGradesContext);
-  const grade = nodePath.every((index) => index === 0)
-    ? moveGrades?.get(nodePath.length)
-    : undefined;
+  const grade =
+    firstAnnotationMoveGrade(node.annotations, t) ??
+    (nodePath.every((index) => index === 0) ? moveGrades?.get(nodePath.length) : undefined);
 
   return (
     <CompleteMoveCell
