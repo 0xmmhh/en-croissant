@@ -580,6 +580,7 @@ export default function Page() {
         keywords: ["files", "directory", "folder", "path"],
         render: () => (
           <FileInput
+            width="24rem"
             onClick={async () => {
               const selected = await open({
                 multiple: false,
@@ -600,6 +601,7 @@ export default function Page() {
         keywords: ["databases", "directory", "folder", "path"],
         render: () => (
           <FileInput
+            width="24rem"
             onClick={async () => {
               const selected = await open({
                 multiple: false,
@@ -620,6 +622,7 @@ export default function Page() {
         keywords: ["engines", "directory", "folder", "path"],
         render: () => (
           <FileInput
+            width="24rem"
             onClick={async () => {
               const selected = await open({
                 multiple: false,
@@ -640,6 +643,7 @@ export default function Page() {
         keywords: ["puzzles", "directory", "folder", "path"],
         render: () => (
           <FileInput
+            width="24rem"
             onClick={async () => {
               const selected = await open({
                 multiple: false,
@@ -889,9 +893,7 @@ export default function Page() {
             <ScrollArea flex={1}>
               <Card withBorder p="lg" className={classes.card} w="100%">
                 <Tabs.Panel value="board">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Board")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Board")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Board.Desc")}
                   </Text>
@@ -899,9 +901,7 @@ export default function Page() {
                 </Tabs.Panel>
 
                 <Tabs.Panel value="inputs">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Inputs")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Inputs")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Inputs.Desc")}
                   </Text>
@@ -909,9 +909,7 @@ export default function Page() {
                 </Tabs.Panel>
 
                 <Tabs.Panel value="anarchy">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Anarchy")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Anarchy")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Anarchy.Desc")}
                   </Text>
@@ -919,9 +917,7 @@ export default function Page() {
                 </Tabs.Panel>
 
                 <Tabs.Panel value="appearance">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Appearance")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Appearance")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Appearance.Desc")}
                   </Text>
@@ -929,9 +925,7 @@ export default function Page() {
                 </Tabs.Panel>
 
                 <Tabs.Panel value="sound">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Sound")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Sound")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Sound.Desc")}
                   </Text>
@@ -940,9 +934,7 @@ export default function Page() {
 
                 <Tabs.Panel value="keybinds">
                   <Group>
-                    <Text size="lg" fw={500} className={classes.title}>
-                      {t("Settings.Keybinds")}
-                    </Text>
+                    <Text className={classes.title}>{t("Settings.Keybinds")}</Text>
                     <Tooltip label={t("Common.Reset")}>
                       <ActionIcon onClick={() => setKeyMap(RESET)}>
                         <IconReload size="1rem" />
@@ -979,9 +971,7 @@ export default function Page() {
                 </Tabs.Panel>
 
                 <Tabs.Panel value="directories">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Directories")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Directories")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Directories.Desc")}
                   </Text>
@@ -989,9 +979,7 @@ export default function Page() {
                 </Tabs.Panel>
 
                 <Tabs.Panel value="repertoire">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Repertoire")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Repertoire")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Repertoire.Desc")}
                   </Text>
@@ -999,9 +987,7 @@ export default function Page() {
                 </Tabs.Panel>
 
                 <Tabs.Panel value="privacy">
-                  <Text size="lg" fw={500} className={classes.title}>
-                    {t("Settings.Privacy")}
-                  </Text>
+                  <Text className={classes.title}>{t("Settings.Privacy")}</Text>
                   <Text size="xs" c="dimmed" mt={3} mb="lg">
                     {t("Settings.Privacy.Desc")}
                   </Text>
