@@ -1,4 +1,5 @@
-import { Paper, Portal, Stack, Tabs } from "@mantine/core";
+import { BoardPanePortal } from "@/components/tabs/BoardPane";
+import { Paper, Stack, Tabs } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
 import {
   IconDatabase,
@@ -215,15 +216,15 @@ function BoardAnalysis() {
   return (
     <>
       <EvalListener />
-      <Portal target="#left" style={{ height: "100%" }}>
+      <BoardPanePortal pane="left">
         <Board
           practicing={practicing}
           editingMode={editingMode}
           boardRef={boardRef}
           selectedPiece={selectedPiece}
         />
-      </Portal>
-      <Portal target="#topRight" style={{ height: "100%" }}>
+      </BoardPanePortal>
+      <BoardPanePortal pane="topRight">
         <Paper
           withBorder
           style={{
@@ -301,12 +302,8 @@ function BoardAnalysis() {
             </Tabs.Panel>
           </Tabs>
         </Paper>
-      </Portal>
-      {!isCompact && (
-        <Portal target="#bottomRight" style={{ height: "100%" }}>
-          {notationPanel}
-        </Portal>
-      )}
+      </BoardPanePortal>
+      {!isCompact && <BoardPanePortal pane="bottomRight">{notationPanel}</BoardPanePortal>}
     </>
   );
 }

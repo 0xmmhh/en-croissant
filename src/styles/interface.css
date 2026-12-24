@@ -1,3 +1,43 @@
+@font-face {
+  font-family: OpenMono;
+  src: url("/fonts/openmono/OpenMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: OpenMono;
+  src: url("/fonts/openmono/OpenMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: OpenMono;
+  src: url("/fonts/openmono/OpenMono-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: OpenMono;
+  src: url("/fonts/openmono/OpenMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: OpenMono;
+  src: url("/fonts/openmono/OpenMono-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
 /* Use the same surfaces in the app shell and in portals mounted on body. */
 html[data-mantine-color-scheme="dark"] {
   --ui-card: #111113;
@@ -25,6 +65,7 @@ html[data-mantine-color-scheme="dark"] {
   --mantine-shadow-sm: 0 2px 6px rgb(0 0 0 / 8%);
   --mantine-shadow-md: 0 4px 16px rgb(0 0 0 / 14%);
   -webkit-font-smoothing: antialiased;
+  font-variant-ligatures: none;
 }
 
 .mantine-AppShell-navbar,
@@ -144,4 +185,31 @@ html[data-mantine-color-scheme="dark"] {
   color: var(--mantine-color-dimmed);
   font-size: var(--mantine-font-size-xs);
   font-weight: 500;
+}
+
+.mantine-Switch-root {
+  --switch-width-sm: 2rem;
+  --switch-height-sm: 1.125rem;
+  --switch-thumb-size-sm: 0.875rem;
+  --switch-track-label-padding-sm: 0.125rem;
+}
+
+.mantine-Switch-input:not(:disabled) + .mantine-Switch-track {
+  --switch-bg: var(--ui-muted);
+  --switch-cursor: pointer;
+  --switch-thumb-bg: var(--mantine-color-dimmed);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+}
+
+.mantine-Switch-input:checked:not(:disabled) + .mantine-Switch-track {
+  --switch-bg: var(--ui-primary);
+  --switch-thumb-bg: var(--ui-on-primary);
+}
+
+.mantine-Switch-input:focus-visible + .mantine-Switch-track {
+  outline-color: var(--mantine-color-dimmed);
+}
+
+.mantine-Switch-thumb::before {
+  display: none;
 }

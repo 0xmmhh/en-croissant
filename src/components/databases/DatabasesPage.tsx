@@ -508,7 +508,7 @@ export default function DatabasesPage() {
                   )}
                   <Button
                     onClick={() => toggleDeleteModal()}
-                    color="red"
+                    variant="default"
                     disabled={conversionState.inProgress}
                   >
                     {t("Common.Delete")}

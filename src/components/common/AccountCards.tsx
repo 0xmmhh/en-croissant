@@ -141,7 +141,7 @@ function PlayerSession({
           <ActionIcon
             size="sm"
             variant="subtle"
-            color="red"
+            color="gray"
             onClick={() =>
               setSessions((sessions) =>
                 sessions.filter(

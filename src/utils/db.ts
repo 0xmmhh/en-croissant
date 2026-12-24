@@ -116,10 +116,14 @@ export async function query_tournaments(
     );
 }
 
-export async function getDatabases(): Promise<DatabaseInfo[]> {
+export async function getDatabases(
+    includeFilename?: (filename: string) => boolean,
+): Promise<DatabaseInfo[]> {
     const dbDir = await getDatabasesDir();
     const files = await readDir(dbDir);
-    const dbs = files.filter((file) => /\.(duckdb|db3)$/i.test(file.name ?? ""));
+    const dbs = files.filter(
+        (file) => /\.(duckdb|db3)$/i.test(file.name) && (includeFilename?.(file.name) ?? true),
+    );
     return (await Promise.allSettled(dbs.map((db) => getDatabase(db.name))))
         .filter((r) => r.status === "fulfilled")
         .map((r) => (r as PromiseFulfilledResult<DatabaseInfo>).value);

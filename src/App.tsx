@@ -1,6 +1,7 @@
 import {
   ActionIcon,
   Autocomplete,
+  Button,
   createTheme,
   Input,
   MantineProvider,
@@ -27,7 +28,6 @@ import {
   fontSizeAtom,
   is3dAtom,
   pieceSetAtom,
-  primaryColorAtom,
   spellCheckAtom,
   storedDatabasesDirAtom,
   storedDocumentDirAtom,
@@ -221,7 +221,6 @@ function useAppStartup() {
 }
 
 export default function App() {
-  const primaryColor = useAtomValue(primaryColorAtom);
   const pieceSet = useAtomValue(pieceSetAtom);
   const fontSize = useAtomValue(fontSizeAtom);
   const spellCheck = useAtomValue(spellCheckAtom);
@@ -257,8 +256,8 @@ export default function App() {
 
   const theme = createTheme({
     ...baseTheme,
-    primaryColor,
     components: {
+      Button: Button.extend({ defaultProps: { variant: "filled" } }),
       ActionIcon: ActionIcon.extend({
         defaultProps: {
           variant: "transparent",

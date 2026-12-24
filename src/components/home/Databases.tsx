@@ -18,7 +18,7 @@ import type { DatabaseInfo as PlainDatabaseInfo, PlayerGameInfo } from "@/bindin
 import { commands, events } from "@/bindings";
 import { sessionsAtom } from "@/state/atoms";
 import { activeDatabaseViewStore } from "@/state/store/database";
-import { getDatabases, query_players } from "@/utils/db";
+import { getDatabases } from "@/utils/db";
 import type { Session } from "@/utils/session";
 import { unwrap } from "@/utils/unwrap";
 import { DatabaseViewStateContext } from "../databases/DatabaseViewStateContext";
@@ -75,10 +75,17 @@ function Databases() {
     }
   }, [sessions]);
 
-  const { data: databases } = useSWRImmutable<DatabaseInfo[]>(
+  const {
+    data: databases,
+    isLoading: isLoadingDatabases,
+    error: databaseError,
+  } = useSWRImmutable<DatabaseInfo[]>(
     sessions.length === 0 ? null : ["personalDatabases", sessions],
     async () => {
-      const dbs = (await getDatabases()).filter((db) => db.type === "success");
+      const usernames = sessions.map(getSessionUsername);
+      const dbs = (
+        await getDatabases((filename) => usernames.some((username) => filename.includes(username)))
+      ).filter((db) => db.type === "success");
       return dbs.filter((db) => isDatabaseFromSession(db, sessions));
     },
   );
@@ -119,7 +126,7 @@ function Databases() {
 
   return (
     <>
-      {isLoading && databases && (
+      {(isLoadingDatabases || isLoading) && (
         <Paper
           h="100%"
           shadow="sm"
@@ -145,44 +152,34 @@ function Databases() {
           </Center>
         </Paper>
       )}
-      {error && <Text ta="center">{t("Home.Databases.ErrorLoading", { error })}</Text>}
+      {(databaseError || error) && (
+        <Paper withBorder p="md" radius="md">
+          <Text c="dimmed" size="sm" role="alert">
+            {t("Home.Databases.ErrorLoading", { error: databaseError || error })}
+          </Text>
+        </Paper>
+      )}
       {personalInfo &&
         (personalInfo.length === 0 ? (
-          <Paper
-            h="100%"
-            shadow="sm"
-            p="md"
-            withBorder
-            style={{
-              overflow: "hidden",
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
+          <Paper withBorder h="100%" radius="md" p="md">
             <Center h="100%">
-              <Stack align="center" gap="md">
-                <ThemeIcon size={80} radius="100%" variant="light">
-                  <IconDatabaseOff size={40} />
+              <Stack align="center" gap="sm" ta="center" w="100%" maw="23rem">
+                <ThemeIcon size="2.5rem" radius="md" variant="light">
+                  <IconDatabaseOff size="1.25rem" />
                 </ThemeIcon>
                 <Title order={3}>{t("Home.Databases.Empty.Title")}</Title>
-                <Text c="dimmed" ta="center" maw={400}>
+                <Text c="dimmed" size="sm">
                   {t("Home.Databases.Empty.Description")}
                 </Text>
-
                 <Select
+                  aria-label={t("Home.Databases.SelectPlayer", "Select player")}
                   value={name}
                   data={players}
-                  onChange={(e) => setName(e || "")}
-                  clearable={false}
+                  onChange={(value) => setName(value || "")}
                   allowDeselect={false}
-                  fw="bold"
-                  styles={{
-                    input: {
-                      textAlign: "center",
-                      fontSize: "1.25rem",
-                    },
-                  }}
-                  mt="md"
+                  w="100%"
+                  maw="16rem"
+                  mt="xs"
                 />
               </Stack>
             </Center>

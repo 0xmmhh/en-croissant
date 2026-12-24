@@ -33,7 +33,7 @@ function ConfirmModal({
           <Button variant="default" onClick={() => onClose()}>
             {t("Common.Cancel")}
           </Button>
-          <Button color="red" onClick={() => onConfirm()}>
+          <Button variant="default" onClick={() => onConfirm()}>
             {confirmLabel || t("Common.Delete")}
           </Button>
         </Group>

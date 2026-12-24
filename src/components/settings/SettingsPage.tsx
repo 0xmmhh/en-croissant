@@ -66,14 +66,13 @@ import {
 import { keyMapAtom } from "@/state/keybinds";
 import FileInput from "../common/FileInput";
 import BoardSelect from "./BoardSelect";
-import ColorControl from "./ColorControl";
 import DimensionToggle from "./DimensionToggle";
 import FontSizeSlider from "./FontSizeSlider";
 import KeybindInput from "./KeybindInput";
 import PiecesSelect from "./PiecesSelect";
 import RepertoireMinGamesSetting from "./RepertoireMinGamesSetting";
 import classes from "./SettingsPage.module.css";
-import SettingsSwitch from "./SettingsSwitch";
+import SettingsSwitch, { SettingName } from "./SettingsSwitch";
 import SoundSelect from "./SoundSelect";
 import VolumeSlider from "./VolumeSlider";
 
@@ -121,7 +120,9 @@ function SettingRow({
           {description}
         </Text>
       </div>
-      <div className={classes.control}>{children}</div>
+      <div className={classes.control}>
+        <SettingName.Provider value={title}>{children}</SettingName.Provider>
+      </div>
     </Group>
   );
 }
@@ -131,9 +132,8 @@ function TelemetrySwitch() {
   const [enabled, setEnabled] = useAtom(telemetryEnabledAtom);
   return (
     <Switch
-      onLabel={t("Common.On")}
-      offLabel={t("Common.Off")}
-      size="md"
+      aria-label={t("Settings.Privacy.Telemetry")}
+      size="sm"
       checked={enabled}
       onChange={(event) => {
         const newValue = event.currentTarget.checked;
@@ -523,18 +523,6 @@ export default function Page() {
         description: t("Settings.Appearance.3DMode.Desc"),
         keywords: ["3d", "3d mode", "dimension"],
         render: () => <DimensionToggle />,
-      },
-      {
-        id: "accent-color",
-        category: "appearance",
-        title: t("Settings.Appearance.AccentColor"),
-        description: t("Settings.Appearance.AccentColor.Desc"),
-        keywords: ["accent", "color", "primary"],
-        render: () => (
-          <div style={{ width: 200 }}>
-            <ColorControl />
-          </div>
-        ),
       },
       // Repertoire settings
       {

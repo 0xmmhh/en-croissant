@@ -1,3 +1,4 @@
+import { BoardPanePortal } from "@/components/tabs/BoardPane";
 import {
   Accordion,
   ActionIcon,
@@ -8,7 +9,6 @@ import {
   Divider,
   Group,
   Paper,
-  Portal,
   RangeSlider,
   ScrollArea,
   Select,
@@ -294,7 +294,7 @@ function Puzzles({ id }: { id: string }) {
 
   return (
     <>
-      <Portal target="#left" style={{ height: "100%" }}>
+      <BoardPanePortal pane="left">
         <PuzzleBoard
           key={currentPuzzle}
           puzzles={puzzles}
@@ -303,8 +303,8 @@ function Puzzles({ id }: { id: string }) {
           generatePuzzle={generatePuzzle}
           db={selectedDb}
         />
-      </Portal>
-      <Portal target="#topRight" style={{ height: "100%" }}>
+      </BoardPanePortal>
+      <BoardPanePortal pane="topRight">
         <Paper
           h="100%"
           withBorder
@@ -683,8 +683,8 @@ function Puzzles({ id }: { id: string }) {
             </Button>
           </Group>
         </Paper>
-      </Portal>
-      <Portal target="#bottomRight" style={{ height: "100%" }}>
+      </BoardPanePortal>
+      <BoardPanePortal pane="bottomRight">
         <Stack h="100%" gap="xs">
           <Paper withBorder p="md" mih="5rem">
             <ScrollArea h="100%" offsetScrollbars>
@@ -714,7 +714,7 @@ function Puzzles({ id }: { id: string }) {
             <MoveControls readOnly />
           </Stack>
         </Stack>
-      </Portal>
+      </BoardPanePortal>
     </>
   );
 }

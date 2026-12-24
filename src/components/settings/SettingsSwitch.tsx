@@ -1,20 +1,18 @@
 import { Switch } from "@mantine/core";
 import { type PrimitiveAtom, useAtom } from "jotai";
-import { useTranslation } from "react-i18next";
+import { createContext, useContext } from "react";
+
+export const SettingName = createContext<string | undefined>(undefined);
 
 export default function SettingsSwitch({ atom }: { atom: PrimitiveAtom<boolean> }) {
-  const { t } = useTranslation();
+  const label = useContext(SettingName);
   const [checked, setChecked] = useAtom(atom);
   return (
     <Switch
-      onLabel={t("Common.On")}
-      offLabel={t("Common.Off")}
-      size="md"
+      aria-label={label}
+      size="sm"
       checked={checked}
       onChange={(event) => setChecked(event.currentTarget.checked)}
-      styles={{
-        track: { cursor: "pointer" },
-      }}
     />
   );
 }

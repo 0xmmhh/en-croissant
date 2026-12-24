@@ -3,9 +3,8 @@ import { ActionIcon, Box, ScrollArea, Tabs } from "@mantine/core";
 import { useElementSize, useHotkeys } from "@mantine/hooks";
 import { IconPlus } from "@tabler/icons-react";
 import { useAtom, useAtomValue, useStore } from "jotai";
-import { type ReactNode, startTransition, useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Mosaic, type MosaicNode } from "react-mosaic-component";
 import { match } from "ts-pattern";
 import { commands } from "@/bindings";
 import { activeTabAtom, isCompactLayoutAtom, showTabBarAtom, tabsAtom } from "@/state/atoms";
@@ -21,6 +20,7 @@ import BoardGame from "../boards/BoardGame";
 import { TreeStateProvider } from "../common/TreeStateContext";
 import Puzzles from "../puzzles/Puzzles";
 import { BoardTab } from "./BoardTab";
+import { BoardWorkspace, type HiddenPanes } from "./BoardWorkspace";
 import ConfirmChangesModal from "./ConfirmChangesModal";
 import NewTabHome from "./NewTabHome";
 
@@ -28,7 +28,6 @@ import "react-mosaic-component/react-mosaic-component.css";
 
 import "@/styles/react-mosaic.css";
 import { platform } from "@tauri-apps/plugin-os";
-import { atomWithStorage } from "jotai/utils";
 import classes from "./BoardsPage.module.css";
 
 const treeStorage = createDebouncedSessionStorage<TreeState>();
@@ -295,6 +294,7 @@ export default function BoardsPage() {
 }
 
 function BoardTabPanel({ tab, closing }: { tab: Tab; closing: boolean }) {
+  const [hidden, setHidden] = useState<HiddenPanes>({});
   const panel = (
     <Tabs.Panel
       value={tab.value}
@@ -304,7 +304,7 @@ function BoardTabPanel({ tab, closing }: { tab: Tab; closing: boolean }) {
       px="xs"
       className={tab.type === "new" ? classes.newTabPanel : undefined}
     >
-      <TabSwitch tab={tab} />
+      <TabSwitch tab={tab} hidden={hidden} setHidden={setHidden} />
     </Tabs.Panel>
   );
   if (tab.type !== "analysis") return panel;
@@ -317,44 +317,15 @@ function BoardTabPanel({ tab, closing }: { tab: Tab; closing: boolean }) {
   );
 }
 
-type ViewId = "left" | "topRight" | "bottomRight";
-
-const fullLayout: { [viewId: string]: ReactNode } = {
-  left: <div id="left" />,
-  topRight: <div id="topRight" />,
-  bottomRight: <div id="bottomRight" />,
-};
-
-interface WindowsState {
-  currentNode: MosaicNode<ViewId> | null;
-}
-
-const defaultWideNode: MosaicNode<ViewId> = {
-  direction: "row",
-  first: "left",
-  second: {
-    direction: "column",
-    first: "topRight",
-    second: "bottomRight",
-  },
-};
-
-const defaultCompactNode: MosaicNode<ViewId> = {
-  direction: "column",
-  first: "left",
-  second: "topRight",
-  splitPercentage: 50,
-};
-
-const windowsStateAtom = atomWithStorage<WindowsState>("windowsState", {
-  currentNode: defaultWideNode,
-});
-
-const compactWindowsStateAtom = atomWithStorage<WindowsState>("compactWindowsState", {
-  currentNode: defaultCompactNode,
-});
-
-function TabSwitch({ tab }: { tab: Tab }) {
+function TabSwitch({
+  tab,
+  hidden,
+  setHidden,
+}: {
+  tab: Tab;
+  hidden: HiddenPanes;
+  setHidden: (hidden: HiddenPanes) => void;
+}) {
   const { ref: containerRef, width } = useElementSize();
   const [isCompact, setIsCompactLayout] = useAtom(isCompactLayoutAtom);
 
@@ -363,62 +334,33 @@ function TabSwitch({ tab }: { tab: Tab }) {
     if (width > 0) setIsCompactLayout(width < 850);
   }, [width, setIsCompactLayout]);
 
-  const [windowsState, setWindowsState] = useAtom(windowsStateAtom);
-  const [compactWindowsState, setCompactWindowsState] = useAtom(compactWindowsStateAtom);
+  const board = match(tab.type)
+    .with("new", () => null)
+    .with("play", () => <BoardGame />)
+    .with("analysis", () => <BoardAnalysis />)
+    .with("puzzles", () => <Puzzles id={tab.value} />)
+    .exhaustive();
 
-  const currentLayoutNode = isCompact
-    ? (compactWindowsState.currentNode ?? defaultCompactNode)
-    : (windowsState.currentNode ?? defaultWideNode);
-
-  const handleLayoutChange = useCallback(
-    (currentNode: MosaicNode<ViewId> | null) => {
-      if (isCompact) {
-        setCompactWindowsState({ currentNode });
-      } else {
-        setWindowsState({ currentNode });
-      }
-    },
-    [isCompact, setCompactWindowsState, setWindowsState],
+  const workspace = (
+    <BoardWorkspace
+      compact={isCompact}
+      hasCompactNotation={tab.type !== "analysis"}
+      hidden={hidden}
+      setHidden={setHidden}
+    >
+      {board}
+    </BoardWorkspace>
   );
 
   return (
     <Box ref={containerRef} w="100%" h="100%">
-      {match(tab.type)
-        .with("new", () => <NewTabHome id={tab.value} />)
-        .with("play", () => (
-          <TreeStateProvider id={tab.value}>
-            <Mosaic<ViewId>
-              renderTile={(id) => fullLayout[id]}
-              value={currentLayoutNode}
-              onChange={handleLayoutChange}
-              resize={{ minimumPaneSizePercentage: 0 }}
-            />
-            <BoardGame />
-          </TreeStateProvider>
-        ))
-        .with("analysis", () => (
-          <>
-            <Mosaic<ViewId>
-              renderTile={(id) => fullLayout[id]}
-              value={currentLayoutNode}
-              onChange={handleLayoutChange}
-              resize={{ minimumPaneSizePercentage: 0 }}
-            />
-            <BoardAnalysis />
-          </>
-        ))
-        .with("puzzles", () => (
-          <TreeStateProvider id={tab.value}>
-            <Mosaic<ViewId>
-              renderTile={(id) => fullLayout[id]}
-              value={currentLayoutNode}
-              onChange={handleLayoutChange}
-              resize={{ minimumPaneSizePercentage: 0 }}
-            />
-            <Puzzles id={tab.value} />
-          </TreeStateProvider>
-        ))
-        .exhaustive()}
+      {tab.type === "new" ? (
+        <NewTabHome id={tab.value} />
+      ) : tab.type === "analysis" ? (
+        workspace
+      ) : (
+        <TreeStateProvider id={tab.value}>{workspace}</TreeStateProvider>
+      )}
     </Box>
   );
 }

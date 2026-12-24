@@ -1,4 +1,3 @@
-import type { MantineColor } from "@mantine/core";
 import { resolve } from "@tauri-apps/api/path";
 import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { parseUci } from "chessops";
@@ -245,7 +244,6 @@ export const soundVolumeAtom = atomWithStorage<number>("sound-volume", 0.8, unde
 export const pieceSetAtom = atomWithStorage<string>("piece-set", "staunty");
 export const boardImageAtom = atomWithStorage<string>("board-image", "gray.svg");
 export const is3dAtom = atomWithStorage<boolean>("is-3d", false);
-export const primaryColorAtom = atomWithStorage<MantineColor>("mantine-primary-color", "zinc");
 export const sessionsAtom = atomWithStorage<Session[]>("sessions", []);
 export const nativeBarAtom = atomWithStorage<boolean>("native-bar", false);
 export const isCompactLayoutAtom = atom<boolean>(false);

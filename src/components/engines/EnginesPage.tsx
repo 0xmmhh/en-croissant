@@ -2,18 +2,17 @@ import {
   ActionIcon,
   Button,
   Center,
-  Checkbox,
   Divider,
   FileInput,
   Group,
-  JsonInput,
   Modal,
   NumberInput,
   Paper,
   ScrollArea,
   Select,
   SimpleGrid,
-  Space,
+  Switch,
+  Textarea,
   Stack,
   Text,
   TextInput,
@@ -37,7 +36,6 @@ import { useAtom } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import useSWRImmutable from "swr/immutable";
-import { match, P } from "ts-pattern";
 import { commands } from "@/bindings";
 import { Route } from "@/routes/engines";
 import { enginesAtom } from "@/state/atoms";
@@ -56,6 +54,7 @@ import LocalImage from "../common/LocalImage";
 import OpenFolderButton from "../common/OpenFolderButton";
 import LinesSlider from "../panels/analysis/LinesSlider";
 import AddEngine from "./AddEngine";
+import { EngineOptionHelp } from "./EngineOptionHelp";
 
 export default function EnginesPage() {
   const { t } = useTranslation();
@@ -299,19 +298,11 @@ function EngineSettings({
     }
   }, [options]);
 
-  const completeOptions =
-    options?.options
-      .filter((option) => option.type !== "button")
-      .map((option) => {
-        const setting = engine.settings?.find((setting) => setting.name === option.value.name);
-        return {
-          ...option,
-          value: {
-            ...option.value,
-            value: setting?.value !== undefined ? setting.value : option.value.default,
-          },
-        };
-      }) || [];
+  const editableOptions = options?.options.filter((option) => option.type !== "button") ?? [];
+
+  function optionValue(name: string) {
+    return engine.settings?.find((setting) => setting.name === name)?.value;
+  }
 
   function changeImage() {
     open({
@@ -328,24 +319,19 @@ function EngineSettings({
     value: string | number | boolean | null,
     def: string | number | boolean | null,
   ) {
-    const newSettings = engine.settings || [];
-    const setting = newSettings.find((setting) => setting.name === name);
-    if (setting) {
-      setting.value = value;
-    } else {
-      newSettings.push({ name, value });
+    const settings = engine.settings ?? [];
+    if (value === def && !requiredEngineSettings.includes(name)) {
+      setEngine({ ...engine, settings: settings.filter((setting) => setting.name !== name) });
+      return;
     }
-    if (value !== def || requiredEngineSettings.includes(name)) {
-      setEngine({
-        ...engine,
-        settings: newSettings,
-      });
-    } else {
-      setEngine({
-        ...engine,
-        settings: newSettings.filter((setting) => setting.name !== name),
-      });
-    }
+    const updatedSetting = { name, value };
+    const exists = settings.some((setting) => setting.name === name);
+    setEngine({
+      ...engine,
+      settings: exists
+        ? settings.map((setting) => (setting.name === name ? updatedSetting : setting))
+        : [...settings, updatedSetting],
+    });
   }
 
   const [deleteModal, toggleDeleteModal] = useToggle();
@@ -422,113 +408,71 @@ function EngineSettings({
         />
 
         <Divider variant="dashed" label={t("Engines.Settings.AdvancedSettings")} />
-        <SimpleGrid cols={2}>
-          {completeOptions
-            .filter((option: { type: string }) => option.type !== "check")
-            .map((option: any) => {
-              return match(option)
-                .with({ type: "spin", value: P.select() }, (v: any) => {
-                  return (
+        <SimpleGrid type="container" cols={{ base: 1, "24rem": 2 }}>
+          {editableOptions
+            .filter((option) => option.type !== "check")
+            .map((option) => {
+              const field = option.value;
+              const configured = optionValue(field.name);
+              return (
+                <Stack key={field.name} gap={4}>
+                  <Group gap={4} wrap="wrap">
+                    <Text size="sm" fw={500} style={{ overflowWrap: "anywhere" }}>
+                      {field.name}
+                    </Text>
+                    <EngineOptionHelp option={option} />
+                  </Group>
+                  {option.type === "spin" ? (
                     <NumberInput
-                      key={v.name}
-                      label={v.name}
-                      min={Number(v.min)}
-                      max={Number(v.max)}
-                      value={Number(v.value)}
-                      onChange={(e) => setSetting(v.name, e, Number(v.default))}
+                      aria-label={field.name}
+                      min={option.value.min === null ? undefined : Number(option.value.min)}
+                      max={option.value.max === null ? undefined : Number(option.value.max)}
+                      value={Number(configured === undefined ? field.default : configured)}
+                      onChange={(value) => setSetting(field.name, value, Number(field.default))}
                     />
-                  );
-                })
-                .with({ type: "combo", value: P.select() }, (v: any) => {
-                  return (
+                  ) : option.type === "combo" ? (
                     <Select
-                      key={v.name}
-                      label={v.name}
-                      data={v.var}
-                      value={v.value}
-                      onChange={(e) => setSetting(v.name, e, v.default)}
+                      aria-label={field.name}
+                      data={option.value.var}
+                      value={String(
+                        configured === undefined ? (field.default ?? "") : (configured ?? ""),
+                      )}
+                      onChange={(value) => setSetting(field.name, value, option.value.default)}
                     />
-                  );
-                })
-                .with({ type: "string", value: P.select() }, (v: any) => {
-                  if (v.name.toLowerCase() === "syzygypath") {
-                    return (
-                      <Group key={v.name} align="end" wrap="nowrap">
-                        <TextInput
-                          flex={1}
-                          label={v.name}
-                          placeholder={`/path/to/tb${syzygyPathSeparator}/path/to/tb2`}
-                          value={v.value || ""}
-                          onChange={(e) => setSetting(v.name, e.currentTarget.value, v.default)}
-                        />
-                        <Button
-                          variant="default"
-                          leftSection={<IconFolder size="1rem" />}
-                          onClick={async () => {
-                            const selected = await open({
-                              multiple: true,
-                              directory: true,
-                            });
-                            if (!selected) return;
-
-                            const directories = Array.isArray(selected) ? selected : [selected];
-                            setSetting(v.name, directories.join(syzygyPathSeparator), v.default);
-                          }}
-                        >
-                          {t("Common.Open")}
-                        </Button>
-                      </Group>
-                    );
-                  }
-                  if (v.name.toLowerCase().includes("file")) {
-                    const file = v.value ? new File([v.value], v.value) : null;
-                    return (
-                      <FileInput
-                        key={v.name}
-                        clearable
-                        label={v.name}
-                        value={file}
-                        onClick={async () => {
-                          const selected = await open({
-                            multiple: false,
-                          });
-                          if (!selected) return;
-                          setSetting(v.name, selected as string, v.default);
-                        }}
-                        onChange={(e) => {
-                          if (e === null) {
-                            setSetting(v.name, null, v.default);
-                          }
-                        }}
-                      />
-                    );
-                  }
-                  return (
-                    <TextInput
-                      key={v.name}
-                      label={v.name}
-                      value={v.value || ""}
-                      onChange={(e) => setSetting(v.name, e.currentTarget.value, v.default)}
+                  ) : (
+                    <EngineStringOption
+                      name={field.name}
+                      value={String(
+                        configured === undefined
+                          ? (option.value.default ?? "")
+                          : (configured ?? ""),
+                      )}
+                      pathSeparator={syzygyPathSeparator}
+                      onChange={(value) => setSetting(field.name, value, option.value.default)}
                     />
-                  );
-                })
-                .otherwise(() => null);
+                  )}
+                </Stack>
+              );
             })}
         </SimpleGrid>
-        <SimpleGrid cols={2}>
-          {completeOptions
+        <SimpleGrid type="container" cols={{ base: 1, "24rem": 2 }}>
+          {editableOptions
             .filter((option) => option.type === "check")
-            .map((o) => {
+            .map((option) => {
+              const { name, default: defaultValue } = option.value;
               return (
-                <Checkbox
-                  key={o.value.name}
-                  label={o.value.name}
-                  checked={!!o.value.value}
-                  disabled={o.value.name === "UCI_Chess960"}
-                  onChange={(e) =>
-                    setSetting(o.value.name, e.currentTarget.checked, o.value.default as boolean)
-                  }
-                />
+                <Group key={name} gap={4} wrap="wrap">
+                  <Switch
+                    label={name}
+                    size="sm"
+                    checked={Boolean(optionValue(name) ?? defaultValue)}
+                    disabled={name === "UCI_Chess960"}
+                    onChange={(event) =>
+                      setSetting(name, event.currentTarget.checked, defaultValue)
+                    }
+                  />
+                  <EngineOptionHelp option={option} />
+                </Group>
               );
             })}
         </SimpleGrid>
@@ -574,7 +518,7 @@ function EngineSettings({
           >
             {t("Common.Duplicate")}
           </Button>
-          <Button color="red" onClick={() => toggleDeleteModal()}>
+          <Button variant="default" onClick={() => toggleDeleteModal()}>
             {t("Common.Remove")}
           </Button>
         </Group>
@@ -591,76 +535,162 @@ function EngineSettings({
           confirmLabel={t("Common.Remove")}
         />
       </Stack>
-      <JSONModal
-        key={engine.id}
-        opened={jsonModal}
-        toggleOpened={toggleJSONModal}
-        engine={engine}
-        setEngine={(v) =>
-          setEngines(async (prev) => {
-            const copy = [...(await prev)];
-            const hasDuplicateId = copy.some(
-              (engine, index) => index !== selected && engine.id === v.id,
-            );
-            copy[selected] = hasDuplicateId ? { ...v, id: crypto.randomUUID() } : v;
-            return copy;
-          })
-        }
-      />
+      {jsonModal && (
+        <JSONModal
+          key={engine.id}
+          onClose={() => toggleJSONModal(false)}
+          engine={engine}
+          setEngine={(v) =>
+            setEngines(async (prev) => {
+              const copy = [...(await prev)];
+              const hasDuplicateId = copy.some(
+                (engine, index) => index !== selected && engine.id === v.id,
+              );
+              copy[selected] = hasDuplicateId ? { ...v, id: crypto.randomUUID() } : v;
+              return copy;
+            })
+          }
+        />
+      )}
     </ScrollArea>
   );
 }
 
-function JSONModal({
-  opened,
-  toggleOpened,
-  engine,
-  setEngine,
+function EngineStringOption({
+  name,
+  value,
+  pathSeparator,
+  onChange,
 }: {
-  opened: boolean;
-  toggleOpened: () => void;
-  engine: Engine;
-  setEngine: (v: Engine) => void;
+  name: string;
+  value: string;
+  pathSeparator: string;
+  onChange: (value: string | null) => void;
 }) {
   const { t } = useTranslation();
 
-  const [value, setValue] = useState(JSON.stringify(engine, null, 2));
-  const [error, setError] = useState<string | null>(null);
+  if (name.toLowerCase() === "syzygypath") {
+    return (
+      <Group gap="xs" wrap="nowrap">
+        <TextInput
+          style={{ flex: "1 1 0", minWidth: 0 }}
+          aria-label={name}
+          placeholder={`/path/to/tb${pathSeparator}/path/to/tb2`}
+          value={value}
+          onChange={(event) => onChange(event.currentTarget.value)}
+        />
+        <ActionIcon
+          size="input-sm"
+          variant="default"
+          aria-label={t("Common.Open")}
+          onClick={async () => {
+            const selected = await open({ multiple: true, directory: true });
+            if (selected) onChange([selected].flat().join(pathSeparator));
+          }}
+        >
+          <IconFolder size="1rem" />
+        </ActionIcon>
+      </Group>
+    );
+  }
+  if (name.toLowerCase().includes("file")) {
+    return (
+      <FileInput
+        aria-label={name}
+        clearable
+        value={value ? new File([], value) : null}
+        onClick={async () => {
+          const selected = await open({ multiple: false });
+          if (typeof selected === "string") onChange(selected);
+        }}
+        onChange={(file) => {
+          if (file === null) onChange(null);
+        }}
+      />
+    );
+  }
+  return (
+    <TextInput
+      aria-label={name}
+      value={value}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    />
+  );
+}
 
-  useEffect(() => {
-    if (opened) {
-      setValue(JSON.stringify(engine, null, 2));
+function JSONModal({
+  onClose,
+  engine,
+  setEngine,
+}: {
+  onClose: () => void;
+  engine: Engine;
+  setEngine: (value: Engine) => void;
+}) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(() => JSON.stringify(engine, null, 2));
+  const [error, setError] = useState<string | null>(null);
+  const title = t("Engines.Settings.EditJSON");
+
+  function formatJSON() {
+    try {
+      setValue(JSON.stringify(JSON.parse(value), null, 2));
       setError(null);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
     }
-  }, [opened, engine]);
+  }
 
   return (
-    <Modal opened={opened} onClose={toggleOpened} title={t("Engines.Settings.EditJSON")} size="xl">
-      <JsonInput
-        autosize
-        value={value}
-        onChange={(e) => {
-          setValue(e);
-          setError(null);
-        }}
-        error={error}
-        validationError={error}
-      />
-      <Space h="md" />
-      <Button
-        onClick={() => {
-          const result = parseEngineJson(value);
-          if ("error" in result) {
-            setError(result.error);
-            return;
-          }
-          setEngine(result.engine);
-          setError(null);
-          toggleOpened();
-        }}
-      >
-        {t("Common.Save")}
-      </Button>
+    <Modal opened onClose={onClose} title={title} size="xl" centered>
+      <Stack gap="sm">
+        <Textarea
+          aria-label={title}
+          value={value}
+          onChange={(event) => {
+            setValue(event.currentTarget.value);
+            setError(null);
+          }}
+          error={error}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          wrap="off"
+          styles={{
+            input: {
+              height: "min(55dvh, 36rem)",
+              resize: "vertical",
+              maxHeight: "60dvh",
+              fontFamily: "var(--mantine-font-family-monospace)",
+              lineHeight: 1.6,
+              tabSize: 2,
+            },
+          }}
+        />
+        <Group justify="space-between">
+          <Button variant="default" onClick={formatJSON}>
+            {t("Engines.Settings.FormatJSON", "Format JSON")}
+          </Button>
+          <Group gap="xs">
+            <Button variant="default" onClick={onClose}>
+              {t("Common.Cancel")}
+            </Button>
+            <Button
+              onClick={() => {
+                const result = parseEngineJson(value);
+                if ("error" in result) {
+                  setError(result.error);
+                  return;
+                }
+                setEngine(result.engine);
+                onClose();
+              }}
+            >
+              {t("Common.Save")}
+            </Button>
+          </Group>
+        </Group>
+      </Stack>
     </Modal>
   );
 }

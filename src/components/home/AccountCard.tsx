@@ -248,7 +248,7 @@ export function AccountCard({
               </ActionIcon>
             </Tooltip>
             <Tooltip label={t("Home.Accounts.RemoveAccount")}>
-              <ActionIcon variant="subtle" color="red" onClick={() => logout()}>
+              <ActionIcon variant="subtle" color="gray" onClick={() => logout()}>
                 <IconTrash size="1rem" />
               </ActionIcon>
             </Tooltip>

@@ -1,3 +1,4 @@
+import { BoardPanePortal } from "@/components/tabs/BoardPane";
 import {
   ActionIcon,
   Box,
@@ -7,7 +8,6 @@ import {
   Group,
   NumberInput,
   Paper,
-  Portal,
   ScrollArea,
   SegmentedControl,
   Stack,
@@ -597,7 +597,7 @@ function BoardGame() {
 
   return (
     <>
-      <Portal target="#left" style={{ height: "100%" }}>
+      <BoardPanePortal pane="left">
         <Board
           editingMode={gameState === "settingUp" && editingMode}
           viewOnly={gameState !== "playing" && !editingMode}
@@ -611,8 +611,8 @@ function BoardGame() {
           cgRef={cgRef}
           enablePremoves={isPlayerVsEngine && gameState === "playing"}
         />
-      </Portal>
-      <Portal target="#topRight" style={{ height: "100%", overflow: "hidden" }}>
+      </BoardPanePortal>
+      <BoardPanePortal pane="topRight">
         <Paper withBorder shadow="sm" p="md" h="100%">
           {logsOpened ? (
             <EngineLogsView
@@ -786,8 +786,8 @@ function BoardGame() {
             </>
           )}
         </Paper>
-      </Portal>
-      <Portal target="#bottomRight" style={{ height: "100%" }}>
+      </BoardPanePortal>
+      <BoardPanePortal pane="bottomRight">
         {gameState === "settingUp" && editingMode ? (
           <EditingCard
             boardRef={boardRef}
@@ -814,7 +814,7 @@ function BoardGame() {
             <MoveControls />
           </Stack>
         )}
-      </Portal>
+      </BoardPanePortal>
     </>
   );
 }

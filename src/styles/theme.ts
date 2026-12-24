@@ -1,8 +1,9 @@
 import { createTheme, defaultVariantColorsResolver } from "@mantine/core";
 
 export const theme = createTheme({
-    fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-    fontFamilyMonospace: 'ui-monospace, "SF Mono", Menlo, monospace',
+    fontFamily: 'OpenMono, ui-monospace, "SF Mono", Menlo, monospace',
+    fontFamilyMonospace: 'OpenMono, ui-monospace, "SF Mono", Menlo, monospace',
+    primaryColor: "zinc",
     defaultRadius: "sm",
     radius: { xs: "0.25rem", sm: "0.4375rem", md: "0.625rem", lg: "0.75rem", xl: "1rem" },
     fontSizes: { xs: "0.75rem", sm: "0.8125rem", md: "0.875rem", lg: "1rem", xl: "1.125rem" },
