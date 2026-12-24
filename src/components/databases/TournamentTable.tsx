@@ -1,5 +1,5 @@
-import { Center, Flex, Text, TextInput } from "@mantine/core";
-import { IconSearch } from "@tabler/icons-react";
+import { Flex, TextInput } from "@mantine/core";
+import { IconSearch, IconTrophy } from "@tabler/icons-react";
 import { DataTable } from "mantine-datatable";
 import { useContext } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -9,6 +9,7 @@ import { useStore } from "zustand";
 import { commands, type Event, type TournamentSort } from "@/bindings";
 import { unwrap } from "@/utils/unwrap";
 import { DatabaseViewStateContext } from "./DatabaseViewStateContext";
+import DatabaseEmptyState from "./DatabaseEmptyState";
 import GridLayout from "./GridLayout";
 import classes from "./styles.module.css";
 import TournamentCard from "./TournamentCard";
@@ -125,9 +126,14 @@ function TournamentTable() {
         tournament != null ? (
           <TournamentCard tournament={tournament} file={file} key={tournament.name} />
         ) : (
-          <Center h="100%">
-            <Text>{t("Databases.Tournament.NoSelection")}</Text>
-          </Center>
+          <DatabaseEmptyState
+            icon={IconTrophy}
+            title={t("Databases.Tournament.NoSelection")}
+            description={t(
+              "Databases.Tournament.NoSelectionDescription",
+              "Choose an event from the list to see its games.",
+            )}
+          />
         )
       }
     />

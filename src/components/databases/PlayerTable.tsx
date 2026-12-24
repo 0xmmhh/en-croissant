@@ -1,15 +1,6 @@
-import {
-  ActionIcon,
-  Center,
-  Collapse,
-  Flex,
-  Group,
-  NumberInput,
-  Text,
-  TextInput,
-} from "@mantine/core";
+import { ActionIcon, Collapse, Flex, Group, NumberInput, TextInput } from "@mantine/core";
 import { useDebouncedValue } from "@mantine/hooks";
-import { IconDotsVertical, IconSearch } from "@tabler/icons-react";
+import { IconDotsVertical, IconSearch, IconUser } from "@tabler/icons-react";
 import { DataTable } from "mantine-datatable";
 import { useContext, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -19,6 +10,7 @@ import { useStore } from "zustand";
 import type { Player, PlayerSort } from "@/bindings";
 import { MAX_ELO, query_players } from "@/utils/db";
 import { DatabaseViewStateContext } from "./DatabaseViewStateContext";
+import DatabaseEmptyState from "./DatabaseEmptyState";
 import GridLayout from "./GridLayout";
 import PlayerCard from "./PlayerCard";
 import classes from "./styles.module.css";
@@ -179,9 +171,14 @@ function PlayerTable() {
         player != null ? (
           <PlayerCard player={player} file={file} />
         ) : (
-          <Center h="100%">
-            <Text>{t("Databases.Player.NoSelection")}</Text>
-          </Center>
+          <DatabaseEmptyState
+            icon={IconUser}
+            title={t("Databases.Player.NoSelection")}
+            description={t(
+              "Databases.Player.NoSelectionDescription",
+              "Choose a player from the list to see their details and games.",
+            )}
+          />
         )
       }
     />

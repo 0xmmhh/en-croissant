@@ -1,5 +1,6 @@
-import { Center, Text } from "@mantine/core";
+import { Text } from "@mantine/core";
 import { useDebouncedValue, useHotkeys } from "@mantine/hooks";
+import { IconChess } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAtom, useSetAtom } from "jotai";
 import { DataTable } from "mantine-datatable";
@@ -12,6 +13,7 @@ import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import { getDatabases, query_games } from "@/utils/db";
 import { createTab } from "@/utils/tabs";
 import { DatabaseViewStateContext } from "./DatabaseViewStateContext";
+import DatabaseEmptyState from "./DatabaseEmptyState";
 import GameCard from "./GameCard";
 import GridLayout from "./GridLayout";
 import { GameFilters } from "./GameFilters";
@@ -125,10 +127,11 @@ function GameTable() {
           columns={[
             {
               accessor: "white",
-              noWrap: true,
+              width: 116,
+              ellipsis: true,
               render: ({ white, white_elo }) => (
                 <div>
-                  <Text size="sm" fw={500}>
+                  <Text size="sm" fw={500} truncate>
                     {white}
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -139,10 +142,11 @@ function GameTable() {
             },
             {
               accessor: "black",
-              noWrap: true,
+              width: 116,
+              ellipsis: true,
               render: ({ black, black_elo }) => (
                 <div>
-                  <Text size="sm" fw={500}>
+                  <Text size="sm" fw={500} truncate>
                     {black}
                   </Text>
                   <Text size="xs" c="dimmed">
@@ -151,15 +155,17 @@ function GameTable() {
                 </div>
               ),
             },
-            { accessor: "date", sortable: true },
+            { accessor: "date", width: 90, sortable: true },
             {
               accessor: "result",
+              width: 58,
               render: ({ result }) => result?.replaceAll("1/2", "½"),
             },
-            { accessor: "event", noWrap: true },
-            { accessor: "ply_count", title: "Plies", sortable: true },
-            { accessor: "site", noWrap: true },
+            { accessor: "event", width: 96, ellipsis: true },
+            { accessor: "ply_count", title: "Plies", width: 54, sortable: true },
+            { accessor: "site", width: 90, ellipsis: true },
           ]}
+          scrollAreaProps={{ type: "auto", offsetScrollbars: true, scrollbarSize: 8 }}
           rowClassName={(_, i) => (i === selectedGame ? classes.selected : "")}
           noRecordsText={
             error
@@ -208,9 +214,14 @@ function GameTable() {
         selectedGame !== undefined && selectedGame !== null && games[selectedGame] ? (
           <GameCard game={games[selectedGame]} file={file} mutate={mutate} />
         ) : (
-          <Center h="100%">
-            <Text>{t("Databases.Game.NoSelection")}</Text>
-          </Center>
+          <DatabaseEmptyState
+            icon={IconChess}
+            title={t("Databases.Game.NoSelection")}
+            description={t(
+              "Databases.Game.NoSelectionDescription",
+              "Choose a game from the list to preview it here.",
+            )}
+          />
         )
       }
     />
