@@ -29,7 +29,7 @@ function OpenFolderButton({
   return (
     <Tooltip label={t("Common.OpenFolder")}>
       <ActionIcon onClick={() => openAppDirData()}>
-        <IconFolder size="1.5rem" />
+        <IconFolder size="1.25rem" />
       </ActionIcon>
     </Tooltip>
   );

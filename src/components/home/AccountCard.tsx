@@ -177,7 +177,7 @@ export function AccountCard({
   }
 
   return (
-    <Card withBorder radius="md" padding="lg">
+    <Card withBorder radius="md" padding="lg" w="100%">
       <Card.Section withBorder inheritPadding py="xs">
         <Group justify="space-between">
           <Group>

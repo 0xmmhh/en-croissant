@@ -98,7 +98,9 @@ export default function EnginesPage() {
     <Stack h="100%">
       <AddEngine opened={opened} setOpened={setOpened} />
       <Group align="center" gap="xs" px="md" pt="md">
-        <Title>{t("Engines.Title")}</Title>
+        <Title fz="1.25rem" fw={600}>
+          {t("Engines.Title")}
+        </Title>
         <OpenFolderButton base="Engines" folder="engines" />
       </Group>
       <Group grow flex={1} style={{ overflow: "hidden" }} align="start" px="md" pb="md">
@@ -107,7 +109,7 @@ export default function EnginesPage() {
             <Group p="xs" gap="xs" wrap="nowrap">
               <PageSearch value={search} onChange={setSearch} />
               <Tooltip label={t("Common.AddNew")}>
-                <ActionIcon variant="default" size="lg" onClick={() => setOpened(true)}>
+                <ActionIcon variant="default" size={36} onClick={() => setOpened(true)}>
                   <IconPlus size="1rem" />
                 </ActionIcon>
               </Tooltip>

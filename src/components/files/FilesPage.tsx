@@ -1,7 +1,7 @@
 import {
   ActionIcon,
+  Button,
   Center,
-  Chip,
   Divider,
   Group,
   Paper,
@@ -244,7 +244,9 @@ function FilesPage() {
         />
       )}
       <Group align="center" gap="xs" px="md" pt="md">
-        <Title>{t("Files.Title")}</Title>
+        <Title fz="1.25rem" fw={600}>
+          {t("Files.Title")}
+        </Title>
         <OpenFolderButton folder={documentDir} />
       </Group>
 
@@ -254,29 +256,33 @@ function FilesPage() {
             <Group p="xs" gap="xs" wrap="nowrap">
               <PageSearch value={search} onChange={setSearch} />
               <Tooltip label={t("Files.CreateFile.Title")}>
-                <ActionIcon variant="default" size="lg" onClick={() => toggleCreateModal()}>
+                <ActionIcon variant="default" size={36} onClick={() => toggleCreateModal()}>
                   <IconFilePlus size="1rem" />
                 </ActionIcon>
               </Tooltip>
               <Tooltip label={t("Files.CreateDirectory.Title")}>
-                <ActionIcon variant="default" size="lg" onClick={() => toggleCreateDirModal()}>
+                <ActionIcon variant="default" size={36} onClick={() => toggleCreateDirModal()}>
                   <IconFolderPlus size="1rem" />
                 </ActionIcon>
               </Tooltip>
             </Group>
             <Divider />
             <Group px="xs" py={6} gap={4} wrap="wrap">
-              {FILE_TYPES.map((type) => (
-                <Chip
-                  variant="outline"
-                  key={type}
-                  size="sm"
-                  checked={filter === type}
-                  onChange={(checked) => setFilter(checked ? type : null)}
-                >
-                  {t(`Files.FileType.${capitalize(type)}`)}
-                </Chip>
-              ))}
+              {FILE_TYPES.map((type) => {
+                const active = filter === type;
+                return (
+                  <Button
+                    key={type}
+                    size="sm"
+                    variant={active ? "filled" : "default"}
+                    aria-pressed={active}
+                    styles={{ root: { height: "2.125rem" } }}
+                    onClick={() => setFilter(active ? null : type)}
+                  >
+                    {t(`Files.FileType.${capitalize(type)}`)}
+                  </Button>
+                );
+              })}
             </Group>
             <Divider />
             <ScrollArea flex={1}>

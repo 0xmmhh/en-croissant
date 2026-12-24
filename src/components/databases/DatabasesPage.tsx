@@ -151,7 +151,9 @@ export default function DatabasesPage() {
       />
 
       <Group align="center" gap="xs" px="md" pt="md">
-        <Title>{t("Databases.Title")}</Title>
+        <Title fz="1.25rem" fw={600}>
+          {t("Databases.Title")}
+        </Title>
         <OpenFolderButton base="Database" folder={databaseDir} />
       </Group>
 
@@ -163,7 +165,7 @@ export default function DatabasesPage() {
               <Tooltip label={t("Common.AddNew")}>
                 <ActionIcon
                   variant="default"
-                  size="lg"
+                  size={36}
                   onClick={() => setOpen(true)}
                   disabled={conversionState.inProgress}
                 >
