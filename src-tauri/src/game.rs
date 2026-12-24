@@ -4,7 +4,7 @@ use std::{
     io::{BufRead, BufReader, Cursor, Read, Write},
     ops::ControlFlow,
     path::PathBuf,
-    sync::Arc,
+    sync::{Arc, Mutex as StdMutex},
     time::Instant,
 };
 
@@ -583,15 +583,282 @@ impl GameController {
     }
 }
 
+type SharedGameEngine = Arc<Mutex<BaseEngine>>;
+type WarmEngineResult = Option<SharedGameEngine>;
+
+#[derive(Default)]
+struct WarmFlags {
+    claimed: bool,
+    cancelled: bool,
+}
+
+struct WarmShared {
+    flags: StdMutex<WarmFlags>,
+    rx: StdMutex<Option<tokio::sync::oneshot::Receiver<WarmEngineResult>>>,
+}
+
+impl WarmShared {
+    fn cancel(&self) {
+        {
+            let mut flags = self.flags.lock().unwrap();
+            if flags.claimed {
+                return;
+            }
+            flags.cancelled = true;
+        }
+        let _ = self.rx.lock().unwrap().take();
+    }
+
+    fn claim_and_take_rx(&self) -> Option<tokio::sync::oneshot::Receiver<WarmEngineResult>> {
+        {
+            let mut flags = self.flags.lock().unwrap();
+            if flags.cancelled {
+                return None;
+            }
+            flags.claimed = true;
+        }
+        self.rx.lock().unwrap().take()
+    }
+}
+
+struct WarmSlot {
+    signature: String,
+    shared: Arc<WarmShared>,
+}
+
+type WarmSlots = Arc<StdMutex<HashMap<(GameId, bool), Arc<WarmSlot>>>>;
+
 pub struct GameManager {
     games: DashMap<GameId, Arc<RwLock<GameController>>>,
+    warm_slots: WarmSlots,
+}
+
+fn default_initial_fen_string() -> String {
+    "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1".to_string()
+}
+
+fn chess960_for_fen(initial_fen: Option<&str>) -> bool {
+    initial_fen
+        .and_then(|fen| fen.parse::<Fen>().ok())
+        .map(|fen| CastlingMode::detect(fen.as_setup()).is_chess960())
+        .unwrap_or(false)
+}
+
+fn engine_spec(player: &PlayerConfig) -> Option<(String, Vec<EngineOption>)> {
+    match player {
+        PlayerConfig::Engine { path, options, .. } => Some((path.clone(), options.clone())),
+        PlayerConfig::Human { .. } => None,
+    }
+}
+
+fn engine_signature(path: &str, options: &[EngineOption], chess960: bool) -> String {
+    let filtered: Vec<&EngineOption> = options
+        .iter()
+        .filter(|opt| opt.name != "UCI_Chess960")
+        .collect();
+    serde_json::to_string(&(path, filtered, chess960)).unwrap_or_default()
+}
+
+async fn spawn_game_engine(
+    path: &str,
+    options: &[EngineOption],
+    chess960: bool,
+) -> Result<SharedGameEngine, Error> {
+    let mut engine = BaseEngine::spawn(PathBuf::from(path)).await?;
+    engine.init_uci_with_options(options, chess960).await?;
+    Ok(Arc::new(Mutex::new(engine)))
+}
+
+async fn apply_opening_book_async(config: GameConfig) -> Result<OpeningBookResult, Error> {
+    if config.opening_book.is_none() {
+        return Ok(OpeningBookResult {
+            config,
+            polyglot_book: None,
+            polyglot_max_ply: 0,
+        });
+    }
+    tokio::task::spawn_blocking(move || apply_opening_book(config))
+        .await
+        .map_err(|err| {
+            Error::Io(
+                std::io::Error::new(std::io::ErrorKind::Other, err.to_string()).into(),
+            )
+        })?
+}
+
+async fn init_or_warm_engine(
+    warm_slot: Option<Arc<WarmSlot>>,
+    spec: Option<(String, Vec<EngineOption>)>,
+    chess960: bool,
+) -> Result<Option<SharedGameEngine>, Error> {
+    let Some((path, options)) = spec else {
+        if let Some(slot) = warm_slot {
+            slot.shared.cancel();
+        }
+        return Ok(None);
+    };
+
+    if let Some(slot) = warm_slot {
+        if slot.signature == engine_signature(&path, &options, chess960) {
+            if let Some(rx) = slot.shared.claim_and_take_rx() {
+                if let Ok(Some(engine)) = rx.await {
+                    return Ok(Some(engine));
+                }
+            }
+        } else {
+            slot.shared.cancel();
+        }
+    }
+
+    spawn_game_engine(&path, &options, chess960).await.map(Some)
+}
+
+async fn sync_chess960(
+    engine: Option<SharedGameEngine>,
+    current: bool,
+    expected: bool,
+) -> Result<Option<SharedGameEngine>, Error> {
+    let Some(engine) = engine else {
+        return Ok(None);
+    };
+    if current != expected {
+        let mut proc = engine.lock().await;
+        proc.set_option("UCI_Chess960", if expected { "true" } else { "false" })
+            .await?;
+        proc.send("isready").await?;
+        proc.wait_for("readyok").await?;
+    }
+    Ok(Some(engine))
 }
 
 impl GameManager {
     pub fn new() -> Self {
         Self {
             games: DashMap::new(),
+            warm_slots: Arc::new(StdMutex::new(HashMap::new())),
         }
+    }
+
+    pub fn prepare_game_engine(&self, game_id: GameId, config: GameConfig) {
+        let initial_fen = config
+            .initial_fen
+            .clone()
+            .unwrap_or_else(default_initial_fen_string);
+        self.schedule_prewarm_slot(&game_id, true, &config.white, &initial_fen);
+        self.schedule_prewarm_slot(&game_id, false, &config.black, &initial_fen);
+    }
+
+    fn schedule_prewarm_slot(
+        &self,
+        game_id: &str,
+        is_white: bool,
+        player: &PlayerConfig,
+        initial_fen: &str,
+    ) {
+        let key = (game_id.to_string(), is_white);
+        let Some((path, options)) = engine_spec(player) else {
+            let removed = self.warm_slots.lock().unwrap().remove(&key);
+            if let Some(slot) = removed {
+                slot.shared.cancel();
+            }
+            return;
+        };
+
+        let chess960 = chess960_for_fen(Some(initial_fen));
+        let signature = engine_signature(&path, &options, chess960);
+        let (tx, rx) = tokio::sync::oneshot::channel::<WarmEngineResult>();
+
+        let slot = {
+            let mut slots = self.warm_slots.lock().unwrap();
+            if let Some(existing) = slots.get(&key) {
+                if existing.signature == signature {
+                    return;
+                }
+            }
+            let old_slot = slots.remove(&key);
+            let slot = Arc::new(WarmSlot {
+                signature,
+                shared: Arc::new(WarmShared {
+                    flags: StdMutex::new(WarmFlags::default()),
+                    rx: StdMutex::new(Some(rx)),
+                }),
+            });
+            slots.insert(key.clone(), slot.clone());
+            if let Some(old) = &old_slot {
+                old.shared.cancel();
+            }
+            drop(old_slot);
+            slot
+        };
+
+        let task_slot = slot.clone();
+        tokio::spawn(async move {
+            let started = Instant::now();
+            let result = spawn_game_engine(&path, &options, chess960).await;
+            let cancelled = task_slot.shared.flags.lock().unwrap().cancelled;
+            if cancelled {
+                return;
+            }
+            let is_ready = result.is_ok();
+            if let Err(err) = tx.send(result.ok()) {
+                drop(err);
+            }
+            if is_ready {
+                info!("Prepared game engine slot in {} ms", started.elapsed().as_millis());
+            }
+        });
+
+        let slots_for_timeout = self.warm_slots.clone();
+        let weak_slot = Arc::downgrade(&slot);
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(180)).await;
+            let Some(slot) = weak_slot.upgrade() else {
+                return;
+            };
+            let removed = {
+                let mut slots = slots_for_timeout.lock().unwrap();
+                if slots
+                    .get(&key)
+                    .is_some_and(|current| Arc::ptr_eq(current, &slot))
+                {
+                    slots.remove(&key)
+                } else {
+                    None
+                }
+            };
+            if let Some(removed) = removed {
+                removed.shared.cancel();
+            }
+        });
+    }
+
+    pub fn cancel_game_engine_preload(&self, game_id: &str) {
+        let removed: Vec<Arc<WarmSlot>> = {
+            let mut slots = self.warm_slots.lock().unwrap();
+            let keys: Vec<_> = slots
+                .keys()
+                .filter(|(id, _)| id == game_id)
+                .cloned()
+                .collect();
+            keys.into_iter()
+                .filter_map(|key| slots.remove(&key))
+                .collect()
+        };
+        for slot in removed {
+            slot.shared.cancel();
+        }
+    }
+
+    fn take_warm_slots(&self, game_id: &str) -> HashMap<bool, Arc<WarmSlot>> {
+        let mut slots = self.warm_slots.lock().unwrap();
+        let keys: Vec<_> = slots
+            .keys()
+            .filter(|(id, _)| id == game_id)
+            .cloned()
+            .collect();
+        keys.into_iter()
+            .filter_map(|key| slots.remove(&key).map(|slot| (key.1, slot)))
+            .collect()
     }
 
     pub async fn start_game(
@@ -600,6 +867,7 @@ impl GameManager {
         config: GameConfig,
         app: AppHandle,
     ) -> Result<GameState, Error> {
+        let started = Instant::now();
         if let Some((_, old_game)) = self.games.remove(&game_id) {
             let mut game = old_game.write().await;
             if let Some(tx) = game.shutdown_tx.take() {
@@ -607,60 +875,44 @@ impl GameManager {
             }
         }
 
-        let OpeningBookResult {
+        // Take ownership of warm entries (including in-flight preloads) before any await,
+        // so cancellation from the UI cannot drop an engine the new game is going to use.
+        let warm_slots = self.take_warm_slots(&game_id);
+        let initial_chess960 = chess960_for_fen(config.initial_fen.as_deref());
+        let white_spec = engine_spec(&config.white);
+        let black_spec = engine_spec(&config.black);
+        let white_warm = warm_slots.get(&true).cloned();
+        let black_warm = warm_slots.get(&false).cloned();
+        let config_for_book = config.clone();
+
+        let (white_engine, black_engine, OpeningBookResult {
             config,
             polyglot_book,
             polyglot_max_ply,
-        } = apply_opening_book(config)?;
-        let castling_mode = CastlingMode::detect(
-            config
-                .clone()
-                .initial_fen
-                .unwrap_or_default()
-                .parse::<Fen>()
-                .unwrap_or_default()
-                .as_setup(),
-        );
+        }) = tokio::try_join!(
+            init_or_warm_engine(white_warm, white_spec, initial_chess960),
+            init_or_warm_engine(black_warm, black_spec, initial_chess960),
+            apply_opening_book_async(config_for_book)
+        )?;
+
+        let final_chess960 = chess960_for_fen(config.initial_fen.as_deref());
+        let (white_engine, black_engine) = tokio::try_join!(
+            sync_chess960(white_engine, initial_chess960, final_chess960),
+            sync_chess960(black_engine, initial_chess960, final_chess960)
+        )?;
 
         let mut controller = GameController::new(game_id.clone(), config.clone())?;
         controller.polyglot_book = polyglot_book;
         controller.polyglot_max_ply = polyglot_max_ply;
-
-        if let PlayerConfig::Engine { path, options, .. } = &config.white {
-            let mut engine = BaseEngine::spawn(PathBuf::from(path)).await?;
-            engine.init_uci().await?;
-            for opt in options {
-                if opt.name == "UCI_Chess960" {
-                    continue;
-                }
-                engine.set_option(&opt.name, &opt.value).await?;
-            }
-            if castling_mode.is_chess960() {
-                engine.set_option("UCI_Chess960", "true").await?;
-            } else {
-                engine.set_option("UCI_Chess960", "false").await?;
-            }
-            controller.white_engine = Some(Arc::new(Mutex::new(engine)));
-        }
-
-        if let PlayerConfig::Engine { path, options, .. } = &config.black {
-            let mut engine = BaseEngine::spawn(PathBuf::from(path)).await?;
-            engine.init_uci().await?;
-            for opt in options {
-                if opt.name == "UCI_Chess960" {
-                    continue;
-                }
-                engine.set_option(&opt.name, &opt.value).await?;
-            }
-            if castling_mode.is_chess960() {
-                engine.set_option("UCI_Chess960", "true").await?;
-            } else {
-                engine.set_option("UCI_Chess960", "false").await?;
-            }
-            controller.black_engine = Some(Arc::new(Mutex::new(engine)));
-        }
+        controller.white_engine = white_engine;
+        controller.black_engine = black_engine;
 
         controller.reset_clock();
+        info!(
+            "Game {} preparation completed in {} ms",
+            game_id,
+            started.elapsed().as_millis()
+        );
 
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
         controller.shutdown_tx = Some(shutdown_tx);
@@ -1526,6 +1778,27 @@ async fn request_engine_move(
         .emit(app)?;
     }
 
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn prepare_game_engine(
+    game_id: String,
+    config: GameConfig,
+    state: tauri::State<'_, crate::AppState>,
+) -> Result<(), Error> {
+    state.game_manager.prepare_game_engine(game_id, config);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn cancel_game_engine_preload(
+    game_id: String,
+    state: tauri::State<'_, crate::AppState>,
+) -> Result<(), Error> {
+    state.game_manager.cancel_game_engine_preload(&game_id);
     Ok(())
 }
 

@@ -24,7 +24,7 @@ import {
 } from "@tabler/icons-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { Piece } from "chessops";
-import { makeUci, parseUci } from "chessops";
+import { makeUci } from "chessops";
 import { INITIAL_FEN } from "chessops/fen";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -91,7 +91,7 @@ function mapBackendMoves(moves: { uci: string; clock: bigint | null }[]): Backen
   }));
 }
 
-function BoardGame() {
+function BoardGame({ tabId }: { tabId: string }) {
   const { t } = useTranslation();
   const activeTab = useAtomValue(activeTabAtom);
 
@@ -112,13 +112,11 @@ function BoardGame() {
   const [player1Settings, setPlayer1Settings] = useAtom(gamePlayer1SettingsAtom);
   const [player2Settings, setPlayer2Settings] = useAtom(gamePlayer2SettingsAtom);
 
+  const [randomSeed, setRandomSeed] = useState(0);
+  const randomIsPlayer1White = useMemo(() => Math.random() > 0.5, [inputColor, randomSeed]);
+
   function getPlayers() {
-    let isPlayer1White = inputColor === "white";
-
-    if (inputColor === "random") {
-      isPlayer1White = Math.random() > 0.5;
-    }
-
+    const isPlayer1White = inputColor === "random" ? randomIsPlayer1White : inputColor === "white";
     return {
       white: isPlayer1White ? player1Settings : player2Settings,
       black: isPlayer1White ? player2Settings : player1Settings,
@@ -131,7 +129,6 @@ function BoardGame() {
   const setFen = useStore(store, (s) => s.setFen);
   const setHeaders = useStore(store, (s) => s.setHeaders);
   const setResult = useStore(store, (s) => s.setResult);
-  const appendMove = useStore(store, (s) => s.appendMove);
   const resetTree = useStore(store, (s) => s.reset);
 
   const [, setTabs] = useAtom(tabsAtom);
@@ -145,6 +142,8 @@ function BoardGame() {
   const [whiteTime, setWhiteTime] = useState<number | null>(null);
   const [blackTime, setBlackTime] = useState<number | null>(null);
   const [gameId, setGameId] = useAtom(currentGameIdAtom);
+  const [starting, setStarting] = useState(false);
+  const startingRef = useRef(false);
   const [liveEnabled, setLiveEnabled] = useState(false);
   const [liveRetry, setLiveRetry] = useState(0);
   const openingBookRef = useRef<HTMLDivElement>(null);
@@ -263,40 +262,23 @@ function BoardGame() {
 
       if (needsReset) {
         setFen(root.fen);
-        for (const move of backendMoves) {
-          const parsed = parseUci(move.uci);
-          if (parsed) {
-            appendMove({
-              payload: parsed,
-              clock: move.clock !== null ? Number(move.clock) : undefined,
-            });
-          }
-        }
+        store.getState().appendMoves(backendMoves);
         return true;
       }
 
       if (backendMoves.length > treeMoves.length) {
-        for (let i = treeMoves.length; i < backendMoves.length; i++) {
-          const move = backendMoves[i];
-          const parsed = parseUci(move.uci);
-          if (parsed) {
-            appendMove({
-              payload: parsed,
-              clock: move.clock !== null ? Number(move.clock) : undefined,
-            });
-          }
-        }
+        store.getState().appendMoves(backendMoves.slice(treeMoves.length));
         return true;
       }
 
       return false;
     },
-    [root, setFen, appendMove],
+    [root, setFen, store],
   );
 
   function changeToAnalysisMode() {
     setTabs((prev) =>
-      prev.map((tab) => (tab.value === activeTab ? { ...tab, type: "analysis" } : tab)),
+      prev.map((tab) => (tab.value === tabId ? { ...tab, type: "analysis" } : tab)),
     );
   }
 
@@ -350,21 +332,8 @@ function BoardGame() {
     return moves;
   }
 
-  async function startGame() {
-    const playerSettings = getPlayers();
-    setPlayers(playerSettings);
-
-    const boardOrientation =
-      playerSettings.black.type === "human" && playerSettings.white.type === "engine"
-        ? "black"
-        : "white";
-
-    const newGameId = `${activeTab}-game`;
-    setGameId(newGameId);
-
-    const initialMoves = getTreeMoves();
-
-    const config: GameConfig = {
+  function buildGameConfig(playerSettings: ReturnType<typeof getPlayers>): GameConfig {
+    return {
       white: toPlayerConfig(playerSettings.white),
       black: toPlayerConfig(playerSettings.black),
       whiteTimeControl: playerSettings.white.timeControl
@@ -380,12 +349,66 @@ function BoardGame() {
           }
         : null,
       initialFen: root.fen === INITIAL_FEN ? null : root.fen,
-      initialMoves,
+      initialMoves: getTreeMoves(),
       openingBook:
         openingBookEnabled && openingBookPath
           ? { path: openingBookPath, maxPly: Math.max(1, openingBookMaxPly) }
           : null,
     } as GameConfig;
+  }
+
+  const prewarmPlayerSettings = getPlayers();
+  const prewarmPlayerConfigKey = JSON.stringify([
+    toPlayerConfig(prewarmPlayerSettings.white),
+    toPlayerConfig(prewarmPlayerSettings.black),
+  ]);
+  const prewarmConfigKey = useMemo(() => {
+    if (gameState !== "settingUp" || starting || activeTab !== tabId) return "";
+    const [white, black] = JSON.parse(prewarmPlayerConfigKey) as [PlayerConfig, PlayerConfig];
+    return JSON.stringify({
+      white,
+      black,
+      whiteTimeControl: null,
+      blackTimeControl: null,
+      initialFen: root.fen === INITIAL_FEN ? null : root.fen,
+      initialMoves: [],
+      openingBook: null,
+    } satisfies GameConfig);
+  }, [gameState, starting, activeTab, tabId, root.fen, prewarmPlayerConfigKey]);
+
+  useEffect(() => {
+    if (gameState !== "settingUp" || starting || !prewarmConfigKey) return;
+    const warmGameId = `${tabId}-game`;
+    const timer = window.setTimeout(() => {
+      void commands
+        .prepareGameEngine(warmGameId, JSON.parse(prewarmConfigKey) as GameConfig)
+        .catch(() => undefined);
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      if (!startingRef.current) {
+        void commands.cancelGameEnginePreload(warmGameId).catch(() => undefined);
+      }
+    };
+  }, [activeTab, gameState, starting, prewarmConfigKey]);
+
+  async function startGame() {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+
+    const playerSettings = getPlayers();
+    setPlayers(playerSettings);
+
+    const boardOrientation =
+      playerSettings.black.type === "human" && playerSettings.white.type === "engine"
+        ? "black"
+        : "white";
+
+    const newGameId = `${tabId}-game`;
+    setGameId(newGameId);
+    const config = buildGameConfig(playerSettings);
 
     try {
       const result = await commands.startGame(newGameId, config);
@@ -397,15 +420,7 @@ function BoardGame() {
       setGameState("playing");
 
       setFen(state.initialFen);
-      for (const move of mapBackendMoves(state.moves)) {
-        const parsed = parseUci(move.uci);
-        if (parsed) {
-          appendMove({
-            payload: parsed,
-            clock: move.clock ?? undefined,
-          });
-        }
-      }
+      store.getState().appendMoves(mapBackendMoves(state.moves));
 
       const now = new Date();
       const dateStr = now.toISOString().slice(0, 10).replace(/-/g, ".");
@@ -469,13 +484,16 @@ function BoardGame() {
 
       setTabs((prev) =>
         prev.map((tab) =>
-          tab.value === activeTab
+          tab.value === tabId
             ? { ...tab, name: `${state.whitePlayer} vs. ${state.blackPlayer}` }
             : tab,
         ),
       );
     } catch (err) {
       console.error("Failed to start game:", err);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
     }
   }
 
@@ -644,6 +662,7 @@ function BoardGame() {
     setGameState("settingUp");
     setWhiteTime(null);
     setBlackTime(null);
+    setRandomSeed((seed) => seed + 1);
     resetTree();
   }
 
@@ -814,7 +833,12 @@ function BoardGame() {
                   </ScrollArea>
 
                   <Divider pb="sm" />
-                  <Button onClick={startGame} fullWidth variant="filled" disabled={error !== null}>
+                  <Button
+                    onClick={startGame}
+                    fullWidth
+                    variant="filled"
+                    disabled={error !== null || starting}
+                  >
                     {t("Board.Opponent.StartGame")}
                   </Button>
                 </Stack>

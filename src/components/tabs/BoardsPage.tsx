@@ -336,7 +336,7 @@ function TabSwitch({
 
   const board = match(tab.type)
     .with("new", () => null)
-    .with("play", () => <BoardGame />)
+    .with("play", () => <BoardGame tabId={tab.value} />)
     .with("analysis", () => <BoardAnalysis />)
     .with("puzzles", () => <Puzzles id={tab.value} />)
     .exhaustive();

@@ -427,6 +427,22 @@ async startGame(gameId: string, config: GameConfig) : Promise<Result<GameState, 
     else return { status: "error", error: e  as any };
 }
 },
+async prepareGameEngine(gameId: string, config: GameConfig) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("prepare_game_engine", { gameId, config }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async cancelGameEnginePreload(gameId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("cancel_game_engine_preload", { gameId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async getGameState(gameId: string) : Promise<Result<GameState, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_game_state", { gameId }) };

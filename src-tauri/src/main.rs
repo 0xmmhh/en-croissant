@@ -46,8 +46,9 @@ use crate::db::{
     get_player, get_players_game_info, get_tournaments, search_position,
 };
 use crate::game::{
-    abort_game, get_game_engine_logs, get_game_state, make_game_move, resign_game, start_game,
-    take_back_game_move, ClockUpdateEvent, GameMoveEvent, GameOverEvent,
+    abort_game, cancel_game_engine_preload, get_game_engine_logs, get_game_state, make_game_move,
+    prepare_game_engine, resign_game, start_game, take_back_game_move, ClockUpdateEvent,
+    GameMoveEvent, GameOverEvent,
 };
 
 use crate::fs::set_file_as_executable;
@@ -178,6 +179,8 @@ fn main() {
             get_themes_for_puzzle,
             delete_puzzle_database,
             start_game,
+            prepare_game_engine,
+            cancel_game_engine_preload,
             get_game_state,
             make_game_move,
             take_back_game_move,
