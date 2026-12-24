@@ -12,6 +12,7 @@ const sidePanes: MosaicNode<BoardPane> = {
   direction: "column",
   first: "topRight",
   second: "bottomRight",
+  splitPercentage: 68,
 };
 
 const wideLayout: MosaicNode<BoardPane> = {

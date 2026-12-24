@@ -1,4 +1,5 @@
 .workspace {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -36,8 +37,14 @@
 }
 
 .restore {
+  position: absolute;
+  top: 0;
+  right: 2.25rem;
+  z-index: 20;
   flex-wrap: wrap;
   justify-content: flex-end;
+  padding-inline: 0;
+  pointer-events: auto;
 }
 
 .content {
