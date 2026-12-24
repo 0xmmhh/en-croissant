@@ -1,7 +1,9 @@
 import { Badge, Button, Group, Paper, Progress, Stack, Switch, Text } from "@mantine/core";
 import { type TFunction } from "i18next";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BestMoves, Score } from "@/bindings";
+import { ANNOTATION_ICONS } from "@/utils/annotation";
 import type { LiveMoveGrade } from "@/utils/liveMoveGrade";
 import { formatScore } from "@/utils/score";
 
@@ -31,6 +33,15 @@ export const liveGradeSymbols: Record<LiveMoveGrade, string> = {
   blunder: "??",
 };
 
+export const liveGradeIcons: Record<LiveMoveGrade, string> = {
+  best: "/annotations/best.svg",
+  great: ANNOTATION_ICONS["!!"]!,
+  good: ANNOTATION_ICONS["!"]!,
+  inaccuracy: ANNOTATION_ICONS["?!"]!,
+  mistake: ANNOTATION_ICONS["?"]!,
+  blunder: ANNOTATION_ICONS["??"]!,
+};
+
 export default function LiveAnalysisPanel({
   engine,
   enabled,
@@ -52,10 +63,12 @@ export default function LiveAnalysisPanel({
   score: Score | null;
   terminal: boolean;
   san?: string | null;
-  grade?: { label: string; symbol: string };
+  grade?: { label: string; symbol?: string; icon?: string };
 }) {
   const { t } = useTranslation();
+  const [showAllLines, setShowAllLines] = useState(false);
   const [white, draw, black] = score?.wdl ?? [0, 0, 0];
+  const visibleLines = showAllLines ? lines : lines?.slice(0, 2);
 
   return (
     <Stack gap="sm" p="sm">
@@ -118,8 +131,22 @@ export default function LiveAnalysisPanel({
                   <Text ff="monospace" size="sm">
                     {san}
                   </Text>
-                  <Badge variant="light" color="zinc">
-                    {grade.symbol} {grade.label}
+                  <Badge
+                    variant="light"
+                    color="zinc"
+                    leftSection={
+                      grade.icon ? (
+                        <img
+                          src={grade.icon}
+                          alt=""
+                          width={16}
+                          height={16}
+                          style={{ display: "block" }}
+                        />
+                      ) : undefined
+                    }
+                  >
+                    {grade.icon ? grade.label : `${grade.symbol ?? ""} ${grade.label}`}
                   </Badge>
                 </Group>
               )}
@@ -154,7 +181,7 @@ export default function LiveAnalysisPanel({
               )}
             </Stack>
           </Paper>
-          {lines?.map((line) => (
+          {visibleLines?.map((line) => (
             <Paper key={line.multipv} withBorder p="xs" radius="sm">
               <Group gap="sm" wrap="nowrap" align="baseline">
                 <Text ff="monospace" size="sm" fw={600} miw="3.5rem">
@@ -166,6 +193,20 @@ export default function LiveAnalysisPanel({
               </Group>
             </Paper>
           ))}
+          {lines && lines.length > 2 && (
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              w="fit-content"
+              onClick={() => setShowAllLines((value) => !value)}
+            >
+              {showAllLines
+                ? t("Board.Live.ShowFewer", "Show fewer lines")
+                : t("Board.Live.ShowMore", "Show {{count}} more lines", {
+                    count: lines.length - 2,
+                  })}
+            </Button>
+          )}
         </>
       )}
     </Stack>

@@ -48,3 +48,11 @@
   font-size: 0.75rem;
   font-weight: 700;
 }
+
+.liveGradeIcon {
+  min-width: 1.75rem;
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}

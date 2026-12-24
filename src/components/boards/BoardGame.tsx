@@ -71,7 +71,11 @@ import { TreeStateContext } from "../common/TreeStateContext";
 import Board from "./Board";
 import BoardControls from "./BoardControls";
 import EditingCard from "./EditingCard";
-import LiveAnalysisPanel, { liveGradeLabel, liveGradeSymbols } from "./LiveAnalysisPanel";
+import LiveAnalysisPanel, {
+  liveGradeIcons,
+  liveGradeLabel,
+  liveGradeSymbols,
+} from "./LiveAnalysisPanel";
 import { terminalScore, useLiveGameAnalysis } from "./useLiveGameAnalysis";
 import { OpponentForm, type OpponentSettings } from "./OpponentForm";
 
@@ -144,8 +148,9 @@ function BoardGame() {
   const [whiteTime, setWhiteTime] = useState<number | null>(null);
   const [blackTime, setBlackTime] = useState<number | null>(null);
   const [gameId, setGameId] = useAtom(currentGameIdAtom);
-  const [liveEnabled, setLiveEnabled] = useState(true);
+  const [liveEnabled, setLiveEnabled] = useState(false);
   const [liveRetry, setLiveRetry] = useState(0);
+  const openingBookRef = useRef<HTMLDivElement>(null);
   const engines = useAtomValue(enginesAtom);
   const stockfish = engines?.find(
     (engine) =>
@@ -172,7 +177,7 @@ function BoardGame() {
   const finishedPosition = analysisMatchesBoard ? terminalScore(currentNode.fen) : null;
   const score = finishedPosition ?? lines?.[0]?.score ?? null;
   const moveGrades = useMemo(() => {
-    const grades = new Map<number, { label: string; symbol: string }>();
+    const grades = new Map<number, { label: string; symbol: string; icon: string }>();
     if (!liveEnabled || gameState === "settingUp" || live?.fen !== root.fen) return grades;
     const mainline = getMainLine(root);
     for (const { node, position } of treeIteratorMainLine(root)) {
@@ -187,7 +192,11 @@ function BoardGame() {
           ? gradeLiveMove(before, after, move, node.halfMoves % 2 ? "white" : "black")
           : undefined;
       if (grade)
-        grades.set(index, { label: liveGradeLabel(grade, t), symbol: liveGradeSymbols[grade] });
+        grades.set(index, {
+          label: liveGradeLabel(grade, t),
+          symbol: liveGradeSymbols[grade],
+          icon: liveGradeIcons[grade],
+        });
     }
     return grades;
   }, [live, liveEnabled, gameState, root, t]);
@@ -199,6 +208,14 @@ function BoardGame() {
   const [openingBookPath, setOpeningBookPath] = useAtom(gameOpeningBookPathAtom);
   const [openingBookEnabled, setOpeningBookEnabled] = useAtom(gameOpeningBookEnabledAtom);
   const [openingBookMaxPly, setOpeningBookMaxPly] = useAtom(gameOpeningBookMaxPlyAtom);
+
+  useEffect(() => {
+    if (!openingBookEnabled || gameState !== "settingUp") return;
+    const frame = requestAnimationFrame(() => {
+      openingBookRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [openingBookEnabled, gameState]);
 
   const hasEngine = players.white.type === "engine" || players.black.type === "engine";
 
@@ -672,6 +689,7 @@ function BoardGame() {
                 }
               : undefined
           }
+          liveLines={lines}
         />
       </BoardPanePortal>
       <BoardPanePortal pane="topRight">
@@ -705,7 +723,7 @@ function BoardGame() {
               {gameState === "settingUp" && (
                 <Stack h="100%" gap={0}>
                   <ScrollArea style={{ flex: 1 }} offsetScrollbars>
-                    <Stack>
+                    <Stack gap="sm">
                       <Group>
                         <Text flex={1} ta="center" fz="lg" fw="bold">
                           {match(inputColor)
@@ -743,8 +761,8 @@ function BoardGame() {
                         </Group>
                       </Box>
 
-                      <Paper withBorder p="sm">
-                        <Stack>
+                      <Paper withBorder p="xs" ref={openingBookRef}>
+                        <Stack gap="xs">
                           <Checkbox
                             label={t("Board.Opponent.SameTimeControl")}
                             checked={sameTimeControl}
@@ -807,29 +825,31 @@ function BoardGame() {
               {(gameState === "playing" || gameState === "gameOver") && (
                 <Stack h="100%">
                   <Tabs
-                    defaultValue="live"
+                    defaultValue="info"
                     style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}
                   >
                     <Tabs.List grow>
-                      <Tabs.Tab value="live">{t("Board.Live.Analysis", "Live analysis")}</Tabs.Tab>
                       <Tabs.Tab value="info">{t("Board.Tabs.Info")}</Tabs.Tab>
+                      <Tabs.Tab value="live">{t("Board.Live.Analysis", "Live analysis")}</Tabs.Tab>
                     </Tabs.List>
-                    <Tabs.Panel value="live" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-                      <LiveAnalysisPanel
-                        engine={stockfish?.name}
-                        enabled={liveEnabled}
-                        toggle={setLiveEnabled}
-                        retry={() => setLiveRetry((attempt) => attempt + 1)}
-                        error={live?.error}
-                        lines={lines}
-                        score={score}
-                        terminal={!!finishedPosition}
-                        san={currentNode.san}
-                        grade={grade}
-                      />
-                    </Tabs.Panel>
                     <Tabs.Panel value="info" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
                       <GameInfo headers={headers} />
+                    </Tabs.Panel>
+                    <Tabs.Panel value="live" style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+                      <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
+                        <LiveAnalysisPanel
+                          engine={stockfish?.name}
+                          enabled={liveEnabled}
+                          toggle={setLiveEnabled}
+                          retry={() => setLiveRetry((attempt) => attempt + 1)}
+                          error={live?.error}
+                          lines={lines}
+                          score={score}
+                          terminal={!!finishedPosition}
+                          san={currentNode.san}
+                          grade={grade}
+                        />
+                      </ScrollArea>
                     </Tabs.Panel>
                   </Tabs>
                   <Group grow>

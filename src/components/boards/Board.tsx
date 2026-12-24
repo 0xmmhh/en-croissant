@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { match } from "ts-pattern";
 import { useStore } from "zustand";
 import { useShallow } from "zustand/react/shallow";
-import type { Score } from "@/bindings";
+import type { BestMoves, Score } from "@/bindings";
 import { Chessground, type ChessgroundRef } from "@/chessground/Chessground";
 import {
   autoPromoteAtom,
@@ -57,6 +57,7 @@ import {
   positionFromFen,
   squareToCoordinates,
 } from "@/utils/chessops";
+import { getWinChance, normalizeScore } from "@/utils/score";
 import { getTabFile, getTabGameNumber } from "@/utils/tabs";
 import ShowMaterial from "../common/ShowMaterial";
 import { TreeStateContext } from "../common/TreeStateContext";
@@ -89,7 +90,11 @@ interface ChessboardProps {
   onMove?: (uci: string) => void;
   cgRef?: React.Ref<ChessgroundRef>;
   enablePremoves?: boolean;
-  liveEvaluation?: { score: Score | null; grade?: { label: string; symbol: string } };
+  liveEvaluation?: {
+    score: Score | null;
+    grade?: { label: string; symbol: string; icon?: string };
+  };
+  liveLines?: BestMoves[];
 }
 
 function Board({
@@ -106,6 +111,7 @@ function Board({
   cgRef,
   enablePremoves = false,
   liveEvaluation,
+  liveLines,
 }: ChessboardProps) {
   const { t } = useTranslation();
 
@@ -299,6 +305,43 @@ function Board({
           }
         }
       }
+    }
+  }
+
+  // Live analysis arrows: draw the top engine lines when no regular engine arrows exist.
+  if (showArrows && evalOpen && liveLines && liveLines.length > 0 && arrows.size === 0 && pos) {
+    const bestWinChance = getWinChance(normalizeScore(liveLines[0].score.value, pos.turn));
+    for (const [j, line] of liveLines.entries()) {
+      if (j >= 4 || line.uciMoves.length === 0) break;
+      const winChance = getWinChance(normalizeScore(line.score.value, pos.turn));
+      const diff = bestWinChance - winChance;
+      if (j > 0 && diff >= 10) continue;
+
+      const m = parseUci(line.uciMoves[0]) as NormalMove | undefined;
+      if (!m) continue;
+      const from = makeSquare(m.from);
+      const to = makeSquare(m.to);
+      if (!from || !to || shapes.find((s) => s.orig === from && s.dest === to)) continue;
+
+      const brushSize = match(diff)
+        .when(
+          (d) => d < 2.5,
+          () => LARGE_BRUSH,
+        )
+        .when(
+          (d) => d < 5,
+          () => MEDIUM_BRUSH,
+        )
+        .otherwise(() => SMALL_BRUSH);
+
+      shapes.push({
+        orig: from,
+        dest: to,
+        brush: j === 0 ? arrowColors[0].strong : (arrowColors[j]?.strong ?? arrowColors[0].pale),
+        modifiers: {
+          lineWidth: brushSize,
+        },
+      });
     }
   }
 
@@ -525,7 +568,7 @@ function Board({
 
               {gradeSquare && liveEvaluation?.grade && (
                 <div
-                  className={classes.liveGrade}
+                  className={`${classes.liveGrade} ${liveEvaluation.grade.icon ? classes.liveGradeIcon : ""}`}
                   style={{
                     left: `${gradeSquare.file * 12.5 - 1.5}%`,
                     bottom: `${gradeSquare.rank * 12.5 - 1.5}%`,
@@ -533,7 +576,15 @@ function Board({
                   role="img"
                   aria-label={liveEvaluation.grade.label}
                 >
-                  {liveEvaluation.grade.symbol}
+                  {liveEvaluation.grade.icon ? (
+                    <img
+                      src={liveEvaluation.grade.icon}
+                      alt=""
+                      style={{ width: "100%", height: "100%", display: "block" }}
+                    />
+                  ) : (
+                    liveEvaluation.grade.symbol
+                  )}
                 </div>
               )}
               <Chessground
