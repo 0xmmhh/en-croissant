@@ -1,0 +1,7 @@
+.actionButton:disabled {
+  opacity: 1;
+  background-color: var(--mantine-color-body);
+  border-color: var(--ui-border);
+  color: var(--mantine-color-dimmed);
+  cursor: not-allowed;
+}

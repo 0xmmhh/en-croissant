@@ -6,6 +6,7 @@ import {
   Badge,
   Box,
   Button,
+  Center,
   Divider,
   Group,
   Paper,
@@ -16,13 +17,16 @@ import {
   Stack,
   Switch,
   Text,
+  ThemeIcon,
   Tooltip,
 } from "@mantine/core";
 import { useSessionStorage } from "@mantine/hooks";
 import {
   IconAlertTriangle,
   IconFlame,
+  IconHistory,
   IconPlus,
+  IconPuzzle,
   IconSettings,
   IconTrash,
   IconX,
@@ -60,6 +64,7 @@ import GameNotation from "../common/GameNotation";
 import MoveControls from "../common/MoveControls";
 import { TreeStateContext } from "../common/TreeStateContext";
 import AddPuzzle from "./AddPuzzle";
+import classes from "./Puzzles.module.css";
 import PuzzleBoard from "./PuzzleBoard";
 
 function Puzzles({ id }: { id: string }) {
@@ -604,8 +609,9 @@ function Puzzles({ id }: { id: string }) {
           <Group grow>
             <Button
               mt="sm"
-              variant="light"
+              variant="default"
               fullWidth
+              className={classes.actionButton}
               onClick={async () => {
                 solutionAbortRef.current?.abort();
                 setIsPlayingSolution(false);
@@ -654,8 +660,9 @@ function Puzzles({ id }: { id: string }) {
             </Button>
             <Button
               mt="sm"
-              variant="light"
+              variant="default"
               fullWidth
+              className={classes.actionButton}
               onClick={async () => {
                 solutionAbortRef.current?.abort();
                 const abortController = new AbortController();
@@ -687,32 +694,67 @@ function Puzzles({ id }: { id: string }) {
       <BoardPanePortal pane="bottomRight">
         <Stack h="100%" gap="xs">
           <Paper withBorder p="md" mih="5rem">
-            <ScrollArea h="100%" offsetScrollbars>
-              <ChallengeHistory
-                challenges={puzzles.map((p) => ({
-                  ...p,
-                  label: p.rating?.toString() ?? "-",
-                }))}
-                current={currentPuzzle}
-                select={(i) => {
-                  if (i === currentPuzzle) return;
-                  solutionAbortRef.current?.abort();
-                  setIsPlayingSolution(false);
-                  setCurrentPuzzle(i);
-                  setPuzzle(puzzles[i]);
-                  if (puzzles[i].completion === "incomplete") {
-                    setTimerStart(Date.now() - (puzzles[i].timeSpent || 0));
-                  } else {
-                    setTimerStart(null);
-                  }
-                }}
-              />
-            </ScrollArea>
+            {puzzles.length === 0 ? (
+              <Center h="100%" mih="2.5rem">
+                <Group gap={8} justify="center">
+                  <IconHistory
+                    size="1rem"
+                    style={{ color: "var(--mantine-color-dimmed)", flexShrink: 0 }}
+                  />
+                  <Text size="sm" c="dimmed">
+                    {t("Puzzle.EmptyHistory", "Your attempt history will appear here.")}
+                  </Text>
+                </Group>
+              </Center>
+            ) : (
+              <ScrollArea h="100%" offsetScrollbars>
+                <ChallengeHistory
+                  challenges={puzzles.map((p) => ({
+                    ...p,
+                    label: p.rating?.toString() ?? "-",
+                  }))}
+                  current={currentPuzzle}
+                  select={(i) => {
+                    if (i === currentPuzzle) return;
+                    solutionAbortRef.current?.abort();
+                    setIsPlayingSolution(false);
+                    setCurrentPuzzle(i);
+                    setPuzzle(puzzles[i]);
+                    if (puzzles[i].completion === "incomplete") {
+                      setTimerStart(Date.now() - (puzzles[i].timeSpent || 0));
+                    } else {
+                      setTimerStart(null);
+                    }
+                  }}
+                />
+              </ScrollArea>
+            )}
           </Paper>
-          <Stack flex={1} gap="xs">
-            <GameNotation />
-            <MoveControls readOnly />
-          </Stack>
+          {puzzles.length === 0 ? (
+            <Paper withBorder flex={1} p="md">
+              <Center h="100%">
+                <Stack align="center" gap="xs" maw="22rem">
+                  <ThemeIcon size={48} radius="100%" variant="light" color="gray">
+                    <IconPuzzle size="1.5rem" />
+                  </ThemeIcon>
+                  <Text fw={600} ta="center">
+                    {t("Puzzle.EmptyBoardTitle", "Select a puzzle database to start training.")}
+                  </Text>
+                  <Text size="sm" c="dimmed" ta="center">
+                    {t(
+                      "Puzzle.EmptyBoardDescription",
+                      "Your moves and solution will appear here once you start a puzzle.",
+                    )}
+                  </Text>
+                </Stack>
+              </Center>
+            </Paper>
+          ) : (
+            <Stack flex={1} gap="xs">
+              <GameNotation />
+              <MoveControls readOnly />
+            </Stack>
+          )}
         </Stack>
       </BoardPanePortal>
     </>
