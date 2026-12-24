@@ -75,7 +75,6 @@ import RepertoireMinGamesSetting from "./RepertoireMinGamesSetting";
 import classes from "./SettingsPage.module.css";
 import SettingsSwitch from "./SettingsSwitch";
 import SoundSelect from "./SoundSelect";
-import ThemeButton from "./ThemeButton";
 import VolumeSlider from "./VolumeSlider";
 
 type SettingCategory =
@@ -112,18 +111,17 @@ function SettingRow({
   return (
     <Group
       justify="space-between"
-      wrap="nowrap"
-      gap="xl"
+      gap="sm"
       className={classes.item}
       style={highlight ? { backgroundColor: "var(--mantine-color-yellow-light)" } : undefined}
     >
-      <div>
+      <div className={classes.description}>
         <Text>{title}</Text>
         <Text size="xs" c="dimmed">
           {description}
         </Text>
       </div>
-      {children}
+      <div className={classes.control}>{children}</div>
     </Group>
   );
 }
@@ -430,14 +428,6 @@ export default function Page() {
         render: () => <SettingsSwitch atom={forcedEnPassantAtom} />,
       },
       // Appearance settings
-      {
-        id: "theme",
-        category: "appearance",
-        title: t("Settings.Appearance.Theme"),
-        description: t("Settings.Appearance.Theme.Desc"),
-        keywords: ["theme", "dark", "light", "color"],
-        render: () => <ThemeButton />,
-      },
       {
         id: "language",
         category: "appearance",
@@ -907,8 +897,8 @@ export default function Page() {
               {t("Settings.Privacy")}
             </Tabs.Tab>
           </Tabs.List>
-          <Stack flex={1} px="md">
-            <ScrollArea>
+          <Stack flex={1} miw={0} px="md">
+            <ScrollArea flex={1}>
               <Card withBorder p="lg" className={classes.card} w="100%">
                 <Tabs.Panel value="board">
                   <Text size="lg" fw={500} className={classes.title}>

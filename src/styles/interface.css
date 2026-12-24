@@ -9,24 +9,11 @@ html[data-mantine-color-scheme="dark"] {
   --mantine-color-body: #09090b;
   --mantine-color-text: #fafafa;
   --mantine-color-dimmed: #a1a1aa;
+  --mantine-color-zinc-filled: var(--mantine-color-zinc-6);
+  --mantine-color-zinc-filled-hover: var(--mantine-color-zinc-5);
   --mantine-color-zinc-text: #e4e4e7;
   --mantine-color-zinc-outline: #d4d4d8;
   --mantine-color-zinc-light-color: #e4e4e7;
-}
-
-html[data-mantine-color-scheme="light"] {
-  --ui-card: #fff;
-  --ui-muted: #f4f4f5;
-  --ui-border: #e4e4e7;
-  --ui-primary: #18181b;
-  --ui-primary-hover: #27272a;
-  --ui-on-primary: #fafafa;
-  --mantine-color-body: #fff;
-  --mantine-color-text: #09090b;
-  --mantine-color-dimmed: #71717a;
-}
-
-html[data-mantine-color-scheme] {
   --mantine-color-default: var(--mantine-color-body);
   --mantine-color-default-color: var(--mantine-color-text);
   --mantine-color-default-border: var(--ui-border);
@@ -67,7 +54,8 @@ html[data-mantine-color-scheme] {
 
 .mantine-Modal-content,
 .mantine-Menu-dropdown,
-.mantine-Popover-dropdown {
+.mantine-Popover-dropdown,
+.mantine-Combobox-dropdown {
   border: 1px solid var(--ui-border);
   border-radius: var(--mantine-radius-md);
 }
@@ -83,6 +71,11 @@ html[data-mantine-color-scheme] {
 .mantine-InputWrapper-label,
 .mantine-Tabs-tab {
   font-weight: 500;
+}
+
+.mantine-Modal-title,
+.mantine-Drawer-title {
+  font-size: var(--mantine-font-size-lg);
 }
 
 .mantine-Button-root {
@@ -121,6 +114,7 @@ html[data-mantine-color-scheme] {
 }
 
 .mantine-Menu-item:not([data-disabled]):hover,
+.mantine-Combobox-option[data-combobox-active],
 .mantine-Combobox-option[data-combobox-selected],
 .mantine-SegmentedControl-root {
   background-color: var(--ui-muted);

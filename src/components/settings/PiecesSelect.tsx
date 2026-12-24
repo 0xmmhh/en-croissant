@@ -70,9 +70,9 @@ const pieceSets3d = [
 function DisplayPieces() {
   const pieces = ["rook", "knight", "bishop", "queen", "king", "pawn"] as const;
   return (
-    <Flex gap="xs">
-      {pieces.map((role, index) => (
-        <Box key={index} h="2.5rem" w="2.5rem">
+    <Flex gap={4} wrap="wrap">
+      {pieces.map((role) => (
+        <Box key={role} h="1.75rem" w="1.75rem">
           <PieceComponent piece={{ color: "white", role }} />
         </Box>
       ))}
@@ -114,7 +114,7 @@ export default function PiecesSelect() {
 
   return (
     <div>
-      <Flex justify="space-between" align="center" gap="md">
+      <Flex align="center" gap="sm" wrap="wrap">
         <DisplayPieces />
         <Combobox
           store={combobox}
@@ -132,6 +132,7 @@ export default function PiecesSelect() {
               onClick={() => combobox.toggleDropdown()}
               multiline
               w="10rem"
+              maw="100%"
             >
               {selected ? (
                 <Text fz="sm" fw={500}>

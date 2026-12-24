@@ -1,24 +1,17 @@
-import {
-  CheckIcon,
-  ColorSwatch,
-  Group,
-  Input,
-  isLightColor,
-  useComputedColorScheme,
-  useMantineTheme,
-} from "@mantine/core";
+import { CheckIcon, ColorSwatch, Group, Input, useMantineTheme } from "@mantine/core";
 import { useAtom } from "jotai";
 import { primaryColorAtom } from "@/state/atoms";
 
 export default function ColorControl() {
   const [primaryColor, setPrimaryColor] = useAtom(primaryColorAtom);
   const theme = useMantineTheme();
-  const colorScheme = useComputedColorScheme("dark");
 
   const colors = Object.keys(theme.colors).map((color) => (
     <ColorSwatch
-      color={colorScheme === "dark" ? theme.colors[color][7] : theme.colors[color][5]}
+      color={theme.colors[color][7]}
       component="button"
+      aria-label={color}
+      aria-pressed={primaryColor === color}
       key={color}
       onClick={() => setPrimaryColor(color)}
       radius="sm"
@@ -27,12 +20,7 @@ export default function ColorControl() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        color:
-          colorScheme === "dark"
-            ? theme.colors[color][2]
-            : isLightColor(theme.colors[color][5])
-              ? theme.black
-              : theme.white,
+        color: theme.colors[color][2],
         flex: "1 0 calc(15% - 4px)",
       }}
     >

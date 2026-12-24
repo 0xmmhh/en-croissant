@@ -41,9 +41,8 @@ export default function HashSlider(props: {
             width: rem(20),
             height: rem(20),
             backgroundColor: theme.white,
-            color: "light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-5))",
-            border:
-              "1px solid light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-2))",
+            color: "var(--mantine-color-gray-5)",
+            border: "1px solid var(--mantine-color-gray-2)",
           },
         })}
       />

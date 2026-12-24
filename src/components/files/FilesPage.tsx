@@ -251,7 +251,7 @@ function FilesPage() {
       <Group grow flex={1} style={{ overflow: "hidden" }} px="md" pb="md">
         <Paper withBorder radius="md" h="100%">
           <Stack ref={dropzoneRef} gap={0} h="100%" style={{ overflow: "hidden" }}>
-            <Group p="xs" gap="xs">
+            <Group p="xs" gap="xs" wrap="nowrap">
               <PageSearch value={search} onChange={setSearch} />
               <Tooltip label={t("Files.CreateFile.Title")}>
                 <ActionIcon variant="default" size="lg" onClick={() => toggleCreateModal()}>

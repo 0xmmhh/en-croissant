@@ -3,7 +3,6 @@ import {
   Autocomplete,
   createTheme,
   Input,
-  localStorageColorSchemeManager,
   MantineProvider,
   Textarea,
   TextInput,
@@ -56,10 +55,6 @@ import { theme as baseTheme } from "@/styles/theme";
 
 import { commands } from "./bindings";
 import { handleDeepLink, openCommandLineFile } from "./utils/launch";
-
-const colorSchemeManager = localStorageColorSchemeManager({
-  key: "mantine-color-scheme",
-});
 
 import { getVersion } from "@tauri-apps/api/app";
 import { ask } from "@tauri-apps/plugin-dialog";
@@ -312,8 +307,7 @@ export default function App() {
 
       <MantineProvider
         cssVariablesResolver={v8CssVariablesResolver}
-        colorSchemeManager={colorSchemeManager}
-        defaultColorScheme="dark"
+        forceColorScheme="dark"
         theme={theme}
       >
         <ContextMenuProvider>

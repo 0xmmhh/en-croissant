@@ -11,8 +11,7 @@
   aspect-ratio: auto;
 }
 
-[data-mantine-color-scheme="dark"]
-  .chessboard
+.chessboard
   > :global(.cg-wrap)
   > :global(cg-container)
   > :global(cg-board)
@@ -20,19 +19,6 @@
   background-color: color-mix(
     in srgb,
     var(--light-color, var(--mantine-primary-color-5)) 40%,
-    transparent
-  );
-}
-
-[data-mantine-color-scheme="light"]
-  .chessboard
-  > :global(.cg-wrap)
-  > :global(cg-container)
-  > :global(cg-board)
-  > :global(square.last-move) {
-  background-color: color-mix(
-    in srgb,
-    var(--dark-color, var(--mantine-primary-color-3)) 40%,
     transparent
   );
 }

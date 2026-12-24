@@ -158,7 +158,7 @@ export default function DatabasesPage() {
       <Group grow flex={1} style={{ overflow: "hidden" }} align="start" px="md" pb="md">
         <Paper withBorder radius="md" h="100%">
           <Stack gap={0} h="100%" style={{ overflow: "hidden" }}>
-            <Group p="xs" gap="xs">
+            <Group p="xs" gap="xs" wrap="nowrap">
               <PageSearch value={search} onChange={setSearch} />
               <Tooltip label={t("Common.AddNew")}>
                 <ActionIcon

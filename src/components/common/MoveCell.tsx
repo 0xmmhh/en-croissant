@@ -1,4 +1,4 @@
-import { Box, darken, rgba, useMantineTheme } from "@mantine/core";
+import { Box, rgba, useMantineTheme } from "@mantine/core";
 import { IconFlag } from "@tabler/icons-react";
 import { useAtom } from "jotai";
 import type { ReactNode, RefObject } from "react";
@@ -26,24 +26,17 @@ function MoveCell({ ref, ...props }: MoveCellProps) {
   const color = ANNOTATION_INFO[visualAnnotation]?.color || "gray";
   const theme = useMantineTheme();
   const hoverOpacity = props.isCurrentVariation ? 0.25 : 0.1;
-  let baseLight = theme.colors.gray[8];
-  let hoverLight = rgba(baseLight, hoverOpacity);
   let baseDark = theme.colors.gray[1];
   let hoverDark = rgba(baseDark, hoverOpacity);
   let darkBg = "transparent";
-  let lightBg = "transparent";
 
   if (color !== "gray") {
-    baseLight = darken(theme.colors[color][6], 0.45);
-    hoverLight = rgba(baseLight, hoverOpacity);
     baseDark = theme.colors[color][6];
     hoverDark = rgba(baseDark, hoverOpacity);
   }
 
   if (props.isCurrentVariation) {
     darkBg = rgba(theme.colors[color][6], 0.2);
-    lightBg = rgba(theme.colors[color][6], 0.2);
-    hoverLight = rgba(lightBg, 0.25);
     hoverDark = rgba(darkBg, 0.25);
   }
 
@@ -54,12 +47,9 @@ function MoveCell({ ref, ...props }: MoveCellProps) {
       aria-current={props.isCurrentVariation ? "step" : undefined}
       className={`${classes.cell} ${props.fullWidth ? classes.cellFullWidth : ""}`}
       style={{
-        "--light-color": baseLight,
-        "--light-hover-color": hoverLight,
         "--dark-color": baseDark,
         "--dark-hover-color": hoverDark,
         "--dark-bg": darkBg,
-        "--light-bg": lightBg,
       }}
       onClick={props.onClick}
       onContextMenu={props.onContextMenu}

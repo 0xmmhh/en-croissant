@@ -261,6 +261,7 @@ export default function BoardsPage() {
                   ))}
                   {provided.placeholder}
                   <ActionIcon
+                    aria-label={t("Tab.NewTab")}
                     variant="default"
                     radius={0}
                     onClick={() =>
@@ -302,7 +303,6 @@ function BoardTabPanel({ tab, closing }: { tab: Tab; closing: boolean }) {
       pb="sm"
       px="xs"
       className={tab.type === "new" ? classes.newTabPanel : undefined}
-      bg={tab.type === "new" ? "light-dark(var(--mantine-color-gray-0), transparent)" : undefined}
     >
       <TabSwitch tab={tab} />
     </Tabs.Panel>

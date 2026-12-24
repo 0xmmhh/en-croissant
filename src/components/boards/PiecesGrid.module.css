@@ -24,6 +24,6 @@
   background: var(--mantine-primary-color-light);
 }
 
-[data-mantine-color-scheme="dark"] .cell :global(.black) {
+.cell :global(.black) {
   filter: drop-shadow(0 0 0.75px rgba(255, 255, 255, 0.7));
 }

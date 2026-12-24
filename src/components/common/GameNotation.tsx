@@ -11,7 +11,6 @@ import {
   Text,
   Tooltip,
   UnstyledButton,
-  useComputedColorScheme,
 } from "@mantine/core";
 import {
   IconArrowRight,
@@ -90,7 +89,6 @@ function GameNotation({
 
   const [invisibleValue, setInvisible] = useAtom(currentInvisibleAtom);
   const invisible = topBar && invisibleValue;
-  const colorScheme = useComputedColorScheme("dark");
 
   const keyMap = useAtomValue(keyMapAtom);
   useHotkeys(keyMap.TOGGLE_BLUR.keys, () => setInvisible((v) => !v));
@@ -113,12 +111,7 @@ function GameNotation({
             <Stack gap="xs">
               <Box>
                 {invisible && (
-                  <Overlay
-                    backgroundOpacity={0.6}
-                    color={colorScheme === "dark" ? "#1a1b1e" : undefined}
-                    blur={8}
-                    zIndex={2}
-                  />
+                  <Overlay backgroundOpacity={0.6} color="var(--ui-card)" blur={8} zIndex={2} />
                 )}
                 {showComments && rootComment && (
                   <Box p="sm" fz="sm">

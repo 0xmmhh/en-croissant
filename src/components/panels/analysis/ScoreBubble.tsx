@@ -42,7 +42,7 @@ function ScoreBubble({
         </Progress.Section>
         <Progress.Section value={d / 10} color="gray">
           {d > 200 && (
-            <Progress.Label className={classes.label} c="light-dark(black, white)">
+            <Progress.Label className={classes.label} c="white">
               {(d / 10).toFixed(0)}
             </Progress.Label>
           )}

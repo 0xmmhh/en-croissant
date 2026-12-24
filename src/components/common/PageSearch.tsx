@@ -19,7 +19,7 @@ export default function PageSearch({
     <Input
       ref={inputRef}
       size="sm"
-      style={{ flexGrow: 1 }}
+      style={{ flex: "1 1 0", minWidth: 0 }}
       leftSection={<IconSearch size="1rem" />}
       rightSection={
         value && (

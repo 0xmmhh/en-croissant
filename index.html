@@ -1,29 +1,14 @@
 <!doctype html>
-<html>
+<html data-mantine-color-scheme="dark">
   <head>
     <title>En Croissant</title>
     <meta charset="utf-8" />
     <style>
-      html[data-mantine-color-scheme="dark"] {
-        background-color: #1a1b1e;
-      }
-      html[data-mantine-color-scheme="light"] {
-        background-color: #fff;
+      html {
+        color-scheme: dark;
+        background-color: #09090b;
       }
     </style>
-    <script>
-      // Paint the background before React loads to avoid a white flash.
-      (function () {
-        var scheme = "dark";
-        try {
-          scheme = localStorage.getItem("mantine-color-scheme") || "dark";
-        } catch (e) {}
-        if (scheme === "auto") {
-          scheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        }
-        document.documentElement.setAttribute("data-mantine-color-scheme", scheme);
-      })();
-    </script>
   </head>
 
   <body>

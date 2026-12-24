@@ -37,16 +37,11 @@
 
 .variationCell,
 .variations {
-  background: var(--mantine-color-gray-0);
-}
-
-[data-mantine-color-scheme="dark"] .variationCell,
-[data-mantine-color-scheme="dark"] .variations {
   background: var(--mantine-color-dark-6);
 }
 
 .variations {
-  --rail: var(--mantine-color-gray-5);
+  --rail: var(--mantine-color-dark-3);
   --move-font-size: 0.875rem;
   --move-weight: 500;
   --move-padding: 0 0.3125rem;
@@ -60,11 +55,6 @@
   border-radius: var(--mantine-radius-sm);
   line-height: var(--move-height);
   overflow-wrap: anywhere;
-}
-
-[data-mantine-color-scheme="dark"] .variations {
-  --rail: var(--mantine-color-dark-3);
-  color: var(--mantine-color-dark-1);
 }
 
 .variations .variations {
@@ -171,12 +161,8 @@
   vertical-align: middle;
 }
 
-[data-mantine-color-scheme="dark"] .moveTableMoveNumber {
+.moveTableMoveNumber {
   color: #aaa;
-}
-
-[data-mantine-color-scheme="light"] .moveTableMoveNumber {
-  color: #666;
 }
 
 .moveTableCell {

@@ -1,13 +1,4 @@
-import {
-  Box,
-  Button,
-  Center,
-  Group,
-  Image,
-  Menu,
-  Text,
-  useComputedColorScheme,
-} from "@mantine/core";
+import { Box, Button, Center, Group, Image, Menu, Text } from "@mantine/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { useEffect, useState } from "react";
 import classes from "./TopBar.module.css";
@@ -86,7 +77,6 @@ type MenuGroup = {
 };
 
 function TopBar({ menuActions }: { menuActions: MenuGroup[] }) {
-  const colorScheme = useComputedColorScheme("dark");
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
@@ -135,7 +125,7 @@ function TopBar({ menuActions }: { menuActions: MenuGroup[] }) {
                     }}
                     fz="0.8rem"
                     variant="subtle"
-                    color={colorScheme === "dark" ? "gray" : "dark"}
+                    color="gray"
                     size="compact-xs"
                   >
                     {action.label}

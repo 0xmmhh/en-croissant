@@ -2,11 +2,7 @@
   transition: background-color 100ms ease;
 }
 
-[data-mantine-color-scheme="light"] .icon:hover {
-  background-color: var(--mantine-color-gray-2);
-}
-
-[data-mantine-color-scheme="dark"] .icon:hover {
+.icon:hover {
   background-color: var(--mantine-color-dark-5);
 }
 

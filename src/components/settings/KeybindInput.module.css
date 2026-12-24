@@ -1,7 +1,3 @@
-[data-mantine-color-scheme="dark"] .kbd {
+.kbd {
   background-color: var(--mantine-color-dark-6);
-}
-
-[data-mantine-color-scheme="light"] .kbd {
-  background-color: var(--mantine-color-gray-2);
 }

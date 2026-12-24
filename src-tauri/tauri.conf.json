@@ -79,6 +79,8 @@
     "windows": [
       {
         "title": "En Croissant",
+        "theme": "Dark",
+        "backgroundColor": "#09090b",
         "visible": false,
         "decorations": true
       }

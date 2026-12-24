@@ -9,6 +9,21 @@
   margin-top: var(--mantine-spacing-sm);
 }
 
+.description {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.control {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.control > * {
+  max-inline-size: 100%;
+}
+
 .title {
   line-height: 1.25;
   letter-spacing: -0.015em;

@@ -7,10 +7,6 @@
   flex-direction: column;
 }
 
-[data-mantine-color-scheme="light"] .card {
-  background-color: var(--mantine-color-white);
-}
-
-[data-mantine-color-scheme="dark"] .card {
+.card {
   background-color: var(--mantine-color-dark-7);
 }
