@@ -65,7 +65,7 @@
 
 ### UI consistency E2E test
 - Repeatable end-to-end browser test (`scripts/e2e-local-game.mjs`) that runs the app against a mocked Tauri bridge in headless Chromium via raw CDP (no Playwright or extra npm packages required — auto-detects Brave, Chrome or Chromium).
-- Verifies 41 assertions across setup, playing, Live analysis toggling, `Resign` hover/hold behavior, game-over layout, resetting to a new game, opening classic analysis with moves preserved, opening a new `Play Chess` tab from analysis without losing analysis, vertical tab styling, divider order, default `en-US` language and default-off telemetry.
+- Verifies 43 assertions across setup, playing, Live analysis toggling, `Resign` hover/hold behavior, game-over layout, resetting to a new game, opening classic analysis with moves preserved, opening a new `Play Chess` tab from analysis without losing analysis, vertical tab styling, divider order, default `en-US` language and default-off telemetry.
 
 ```bash
 node scripts/e2e-local-game.mjs

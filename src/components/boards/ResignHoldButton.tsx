@@ -209,6 +209,12 @@ export default function ResignHoldButton({
           {holdHint}
         </span>
       </span>
+      <span
+        ref={barRef}
+        className={classes.holdBar}
+        data-testid="resign-hold-bar"
+        aria-hidden="true"
+      />
     </Button>
   );
 }

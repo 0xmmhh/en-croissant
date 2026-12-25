@@ -44,5 +44,6 @@
   background-color: #ef4444;
   transform: scaleX(0);
   transform-origin: left center;
+  z-index: 2;
   pointer-events: none;
 }

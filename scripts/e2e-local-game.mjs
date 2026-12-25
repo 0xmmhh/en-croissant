@@ -473,7 +473,21 @@ async function main() {
             await mouse("mouseMoved", r.x, r.y);
             await sleep(60);
             await mouse("mousePressed", r.x, r.y, { button: "left", clickCount: 1 });
-            await sleep(950);
+            await sleep(380);
+            const midBar = await ev(`(() => {
+                const bar = document.querySelector('[data-testid="resign-hold-bar"]');
+                const b = document.querySelector('button[data-testid="resign-hold-button"]');
+                if (!bar || !b) return null;
+                const br = bar.getBoundingClientRect();
+                const brect = b.getBoundingClientRect();
+                return { w: br.width, h: br.height, btnW: brect.width, bg: getComputedStyle(bar).backgroundColor, pos: getComputedStyle(bar).position };
+            })()`);
+            assert(
+                midBar && midBar.pos === "absolute" && midBar.h >= 2 && midBar.w > midBar.btnW * 0.2 && midBar.w < midBar.btnW * 0.75,
+                "Progress bar is visible mid-hold and grows proportionally with time",
+                midBar,
+            );
+            await sleep(570);
             await mouse("mouseReleased", r.x, r.y, { button: "left", clickCount: 1 });
             await sleep(50);
             await mouse("mouseMoved", 30, 320);
