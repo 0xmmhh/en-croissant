@@ -84,12 +84,14 @@ function updateSplits(
 export function BoardWorkspace({
   compact,
   hasCompactNotation,
+  singleRightPane = false,
   hidden,
   setHidden,
   children,
 }: {
   compact: boolean;
   hasCompactNotation: boolean;
+  singleRightPane?: boolean;
   hidden: HiddenPanes;
   setHidden: (hidden: HiddenPanes) => void;
   children: ReactNode;
@@ -116,9 +118,12 @@ export function BoardWorkspace({
     topRight: t("Board.Panels.Details", "Details"),
     bottomRight: t("Board.Tabs.Moves"),
   };
+  const effectiveHidden: HiddenPanes = singleRightPane ? { ...hidden, bottomRight: true } : hidden;
   const panes: SidePane[] =
-    compact && !hasCompactNotation ? ["topRight"] : ["topRight", "bottomRight"];
-  const closed = panes.filter((pane) => hidden[pane]);
+    singleRightPane || (compact && !hasCompactNotation)
+      ? ["topRight"]
+      : ["topRight", "bottomRight"];
+  const closed = panes.filter((pane) => effectiveHidden[pane]);
 
   return (
     <BoardPaneTargets.Provider value={targets}>
@@ -139,10 +144,10 @@ export function BoardWorkspace({
         )}
         <div className={classes.layout}>
           <Mosaic<BoardPane>
-            value={visibleLayout(full, hidden)}
+            value={visibleLayout(full, effectiveHidden)}
             onChange={(node) => {
               if (!node) return;
-              setSaved({ currentNode: updateSplits(full, node, hidden) });
+              setSaved({ currentNode: updateSplits(full, node, effectiveHidden) });
             }}
             resize={{ minimumPaneSizePercentage: 0 }}
             renderTile={(pane) => (

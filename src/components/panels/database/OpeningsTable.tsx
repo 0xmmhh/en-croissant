@@ -17,10 +17,12 @@ function OpeningsTable({
   openings,
   loading,
   fen,
+  readOnly = false,
 }: {
   openings: Opening[];
   loading: boolean;
   fen: string;
+  readOnly?: boolean;
 }) {
   const store = useContext(TreeStateContext)!;
   const makeMove = useStore(store, (s) => s.makeMove);
@@ -132,7 +134,7 @@ function OpeningsTable({
       ]}
       idAccessor="move"
       emptyState={"No games found"}
-      onRowClick={({ record }) => makeMove({ payload: record.move })}
+      onRowClick={readOnly ? undefined : ({ record }) => makeMove({ payload: record.move })}
     />
   );
 }

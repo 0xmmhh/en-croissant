@@ -47,6 +47,7 @@ export function useLiveGameAnalysis(
     enabled: boolean,
     gameId: string | null,
     retry: number,
+    depth: number = LIVE_DEPTH,
 ) {
     const [result, setResult] = useState<AnalysisSnapshot>();
 
@@ -92,7 +93,7 @@ export function useLiveGameAnalysis(
                 const response = await commands.analyzeGame(
                     id,
                     path,
-                    { t: "Depth", c: LIVE_DEPTH },
+                    { t: "Depth", c: depth },
                     {
                         fen,
                         moves,
@@ -139,7 +140,7 @@ export function useLiveGameAnalysis(
             unsubscribe();
             if (activeJob) void commands.cancelAnalysis(activeJob).catch(() => undefined);
         };
-    }, [store, enginePath, enabled, gameId, retry]);
+    }, [store, enginePath, enabled, gameId, retry, depth]);
 
     return result;
 }

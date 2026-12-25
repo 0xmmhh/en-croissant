@@ -345,6 +345,7 @@ function TabSwitch({
     <BoardWorkspace
       compact={isCompact}
       hasCompactNotation={tab.type !== "analysis"}
+      singleRightPane={tab.type === "play"}
       hidden={hidden}
       setHidden={setHidden}
     >

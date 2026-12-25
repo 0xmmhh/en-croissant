@@ -13,20 +13,22 @@ import {
   Stack,
   Tabs,
   Text,
+  Tooltip,
 } from "@mantine/core";
 import { useToggle } from "@mantine/hooks";
 import {
   IconArrowsExchange,
+  IconChartLine,
   IconFileText,
   IconPlus,
   IconX,
-  IconZoomCheck,
 } from "@tabler/icons-react";
 import { open } from "@tauri-apps/plugin-dialog";
-import type { Piece } from "chessops";
+import type { Color, Piece } from "chessops";
 import { makeUci } from "chessops";
 import { INITIAL_FEN } from "chessops/fen";
 import { useAtom, useAtomValue } from "jotai";
+import { atomWithStorage } from "jotai/utils";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { match } from "ts-pattern";
@@ -61,11 +63,11 @@ import { getMainLine, getVariationLine } from "@/utils/chess";
 import { gradeLiveMove } from "@/utils/liveMoveGrade";
 import { positionFromFen } from "@/utils/chessops";
 import { liveMoveGradeToInfo, type MoveGrade } from "@/utils/moveGrades";
+import { formatNumber } from "@/utils/format";
 import { type GameHeaders, treeIteratorMainLine } from "@/utils/treeReducer";
 import { unwrap } from "@/utils/unwrap";
 import EngineLogsView from "../common/EngineLogsView";
 import FileInput from "../common/FileInput";
-import GameInfo from "../common/GameInfo";
 import GameNotation from "../common/GameNotation";
 import MoveControls from "../common/MoveControls";
 import { TreeStateContext } from "../common/TreeStateContext";
@@ -73,8 +75,14 @@ import Board from "./Board";
 import BoardControls from "./BoardControls";
 import EditingCard from "./EditingCard";
 import LiveAnalysisPanel from "./LiveAnalysisPanel";
+import DatabaseLivePanel from "./DatabaseLivePanel";
+import { useDatabaseLiveData } from "./useDatabaseLiveData";
 import { terminalScore, useLiveGameAnalysis } from "./useLiveGameAnalysis";
 import { OpponentForm, type OpponentSettings } from "./OpponentForm";
+
+type LiveSource = "stockfish" | "database" | "auto";
+const liveSourceAtom = atomWithStorage<LiveSource>("game-live-analysis-source", "stockfish");
+const GRADER_DEPTH = 8;
 
 function gameResultToOutcome(result: GameResult): Outcome {
   if (result.type === "whiteWins") return "1-0";
@@ -146,6 +154,9 @@ function BoardGame({ tabId }: { tabId: string }) {
   const startingRef = useRef(false);
   const [liveEnabled, setLiveEnabled] = useState(false);
   const [liveRetry, setLiveRetry] = useState(0);
+  const [liveSource, setLiveSource] = useAtom(liveSourceAtom);
+  const [autoMinGames, setAutoMinGames] = useState(50);
+  const [detailsTab, setDetailsTab] = useState<"moves" | "live">("moves");
   const openingBookRef = useRef<HTMLDivElement>(null);
   const engines = useAtomValue(enginesAtom);
   const stockfish = engines?.find(
@@ -156,47 +167,77 @@ function BoardGame({ tabId }: { tabId: string }) {
   );
   const currentNode = useStore(store, (state) => state.currentNode());
   const position = useStore(store, (state) => state.position);
-  const live = useLiveGameAnalysis(
+  const stockfishPath = stockfish?.type === "local" ? stockfish.path : undefined;
+  const humanColors = useMemo<Color[]>(() => {
+    if (players.white.type === "human" && players.black.type === "human") return ["white", "black"];
+    if (players.white.type === "human") return ["white"];
+    if (players.black.type === "human") return ["black"];
+    return [];
+  }, [players.white.type, players.black.type]);
+
+  const dbLiveEnabled =
+    gameState !== "settingUp" &&
+    detailsTab === "live" &&
+    (liveSource === "database" || liveSource === "auto");
+  const dbLiveData = useDatabaseLiveData(dbLiveEnabled, currentNode.fen, tabId);
+
+  const autoUsesStockfish =
+    liveSource === "auto" &&
+    gameState !== "settingUp" &&
+    detailsTab === "live" &&
+    Boolean(
+      dbLiveData.noLocalDatabase ||
+      dbLiveData.missingExplorerToken ||
+      dbLiveData.error ||
+      (!dbLiveData.isLoading && dbLiveData.playableTotal < autoMinGames),
+    );
+  const stockfishActive =
+    gameState !== "settingUp" &&
+    detailsTab === "live" &&
+    ((liveSource === "stockfish" && liveEnabled) || autoUsesStockfish);
+
+  const live = useLiveGameAnalysis(store, stockfishPath, stockfishActive, gameId, liveRetry);
+  const graderLive = useLiveGameAnalysis(
     store,
-    stockfish?.type === "local" ? stockfish.path : undefined,
-    liveEnabled && gameState !== "settingUp",
+    stockfishPath,
+    gameState !== "settingUp" && !stockfishActive,
     gameId,
-    liveRetry,
+    0,
+    GRADER_DEPTH,
   );
+
   const ply = position.length;
   const displayedMoves = useMemo(() => getVariationLine(root, position), [root, position]);
   const analysisMatchesBoard =
-    liveEnabled &&
+    stockfishActive &&
     live?.fen === root.fen &&
     displayedMoves.every((move, index) => move === live.moves[index]);
   const lines = analysisMatchesBoard ? live?.lines[ply] : undefined;
   const finishedPosition = analysisMatchesBoard ? terminalScore(currentNode.fen) : null;
   const score = finishedPosition ?? lines?.[0]?.score ?? null;
+  const onMainline = position.every((index) => index === 0);
+
   const moveGrades = useMemo(() => {
     const grades = new Map<number, MoveGrade>();
-    if (!liveEnabled || gameState === "settingUp" || live?.fen !== root.fen) return grades;
-    const humanColor =
-      players.white.type !== players.black.type
-        ? players.white.type === "human"
-          ? "white"
-          : "black"
-        : null;
+    const source = stockfishActive ? live : graderLive;
+    if (!source || source.fen !== root.fen) return grades;
     const mainline = getMainLine(root);
     for (const { node, position } of treeIteratorMainLine(root)) {
       const index = position.length;
       if (!index) continue;
+      const color: Color = node.halfMoves % 2 ? "white" : "black";
+      if (!humanColors.includes(color)) continue;
       const move = mainline[index - 1];
-      if (!move || live.moves[index - 1] !== move) break;
-      const color = node.halfMoves % 2 ? "white" : "black";
-      if (humanColor && color !== humanColor) continue;
-      const before = live.lines[index - 1];
-      const after = live.lines[index]?.[0]?.score ?? terminalScore(node.fen);
-      const grade = before && after ? gradeLiveMove(before, after, move, color) : undefined;
-      if (grade) grades.set(index, liveMoveGradeToInfo(grade, t));
+      if (!move || source.moves[index - 1] !== move) break;
+      const before = source.lines[index - 1];
+      const after = source.lines[index]?.[0]?.score ?? terminalScore(node.fen);
+      const g = before && after ? gradeLiveMove(before, after, move, color) : undefined;
+      if (g) grades.set(index, liveMoveGradeToInfo(g, t));
     }
     return grades;
-  }, [live, liveEnabled, gameState, players, root, t]);
-  const grade = analysisMatchesBoard ? moveGrades.get(ply) : undefined;
+  }, [stockfishActive, live, graderLive, root, humanColors, t]);
+
+  const grade = onMainline ? moveGrades.get(ply) : undefined;
 
   const [logsOpened, toggleLogsOpened] = useToggle();
   const [logsColor, setLogsColor] = useState<"white" | "black">("white");
@@ -275,12 +316,6 @@ function BoardGame({ tabId }: { tabId: string }) {
     },
     [root, setFen, store],
   );
-
-  function changeToAnalysisMode() {
-    setTabs((prev) =>
-      prev.map((tab) => (tab.value === tabId ? { ...tab, type: "analysis" } : tab)),
-    );
-  }
 
   const [pos, error] = useMemo(() => {
     let node = root;
@@ -697,15 +732,16 @@ function BoardGame({ tabId }: { tabId: string }) {
           selectedPiece={selectedPiece}
           cgRef={cgRef}
           enablePremoves={isPlayerVsEngine && gameState === "playing"}
+          moveGrade={grade}
           liveEvaluation={
-            liveEnabled && gameState !== "settingUp"
+            stockfishActive && analysisMatchesBoard
               ? {
                   score,
                   grade,
                 }
               : undefined
           }
-          liveLines={lines}
+          liveLines={stockfishActive ? lines : undefined}
         />
       </BoardPanePortal>
       <BoardPanePortal pane="topRight">
@@ -728,219 +764,278 @@ function BoardGame({ tabId }: { tabId: string }) {
                   ) : (
                     <div />
                   )}
-                  <ActionIcon flex={0} onClick={() => toggleLogsOpened()}>
+                  <ActionIcon flex={0} onClick={() => toggleLogsOpened()} aria-label="Close logs">
                     <IconX size="1.2rem" />
                   </ActionIcon>
                 </>
               }
             />
+          ) : gameState === "settingUp" && editingMode ? (
+            <Stack h="100%" gap="xs">
+              <EditingCard
+                boardRef={boardRef}
+                setEditingMode={toggleEditingMode}
+                selectedPiece={selectedPiece}
+                setSelectedPiece={setSelectedPiece}
+              />
+            </Stack>
+          ) : gameState === "settingUp" ? (
+            <Stack h="100%" gap={0}>
+              <ScrollArea style={{ flex: 1 }} offsetScrollbars>
+                <Stack gap="sm">
+                  <Group>
+                    <Text flex={1} ta="center" fz="lg" fw="bold">
+                      {match(inputColor)
+                        .with("white", () => "White")
+                        .with("random", () => "Random")
+                        .with("black", () => "Black")
+                        .exhaustive()}
+                    </Text>
+                    <ActionIcon onClick={cycleColor}>
+                      <IconArrowsExchange />
+                    </ActionIcon>
+                    <Text flex={1} ta="center" fz="lg" fw="bold">
+                      {match(inputColor)
+                        .with("white", () => "Black")
+                        .with("random", () => "Random")
+                        .with("black", () => "White")
+                        .exhaustive()}
+                    </Text>
+                  </Group>
+                  <Box flex={1}>
+                    <Group style={{ alignItems: "start" }}>
+                      <OpponentForm
+                        sameTimeControl={sameTimeControl}
+                        opponent={player1Settings}
+                        setOpponent={setPlayer1Settings}
+                        setOtherOpponent={setPlayer2Settings}
+                      />
+                      <Divider orientation="vertical" />
+                      <OpponentForm
+                        sameTimeControl={sameTimeControl}
+                        opponent={player2Settings}
+                        setOpponent={setPlayer2Settings}
+                        setOtherOpponent={setPlayer1Settings}
+                      />
+                    </Group>
+                  </Box>
+
+                  <Paper withBorder p="xs" ref={openingBookRef}>
+                    <Stack gap="xs">
+                      <Checkbox
+                        label={t("Board.Opponent.SameTimeControl")}
+                        checked={sameTimeControl}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setSameTimeControl(checked);
+                          if (checked) {
+                            setPlayer2Settings((prev) => ({
+                              ...prev,
+                              timeControl: player1Settings.timeControl,
+                              timeUnit: player1Settings.timeUnit,
+                              incrementUnit: player1Settings.incrementUnit,
+                            }));
+                          }
+                        }}
+                      />
+
+                      <Divider variant="dashed" />
+
+                      <Checkbox
+                        label={t("Board.Opponent.EnableOpeningBook")}
+                        checked={openingBookEnabled}
+                        onChange={(e) => setOpeningBookEnabled(e.currentTarget.checked)}
+                      />
+
+                      {openingBookEnabled && (
+                        <>
+                          <FileInput
+                            label="Opening book (.pgn/.epd/.bin/.zip)"
+                            description={t("Import.PGN.ClickToSelect")}
+                            filename={openingBookPath}
+                            onClick={handleSelectOpeningBook}
+                          />
+                          {openingBookPath?.includes(".bin") && (
+                            <NumberInput
+                              label="Polyglot max plies"
+                              description="Maximum number of plies from the starting position that the opening book will be used for."
+                              min={1}
+                              value={openingBookMaxPly}
+                              onChange={(value) => {
+                                if (typeof value === "number" && Number.isFinite(value)) {
+                                  setOpeningBookMaxPly(Math.max(1, Math.trunc(value)));
+                                }
+                              }}
+                            />
+                          )}
+                        </>
+                      )}
+                    </Stack>
+                  </Paper>
+                </Stack>
+              </ScrollArea>
+
+              <Divider pb="sm" />
+              <Button
+                onClick={startGame}
+                fullWidth
+                variant="filled"
+                disabled={error !== null || starting}
+              >
+                {t("Board.Opponent.StartGame")}
+              </Button>
+            </Stack>
           ) : (
-            <>
-              {gameState === "settingUp" && (
-                <Stack h="100%" gap={0}>
-                  <ScrollArea style={{ flex: 1 }} offsetScrollbars>
-                    <Stack gap="sm">
-                      <Group>
-                        <Text flex={1} ta="center" fz="lg" fw="bold">
-                          {match(inputColor)
-                            .with("white", () => "White")
-                            .with("random", () => "Random")
-                            .with("black", () => "Black")
-                            .exhaustive()}
-                        </Text>
-                        <ActionIcon onClick={cycleColor}>
-                          <IconArrowsExchange />
-                        </ActionIcon>
-                        <Text flex={1} ta="center" fz="lg" fw="bold">
-                          {match(inputColor)
-                            .with("white", () => "Black")
-                            .with("random", () => "Random")
-                            .with("black", () => "White")
-                            .exhaustive()}
-                        </Text>
-                      </Group>
-                      <Box flex={1}>
-                        <Group style={{ alignItems: "start" }}>
-                          <OpponentForm
-                            sameTimeControl={sameTimeControl}
-                            opponent={player1Settings}
-                            setOpponent={setPlayer1Settings}
-                            setOtherOpponent={setPlayer2Settings}
+            <Stack h="100%" gap="sm" style={{ minHeight: 0 }}>
+              <Tabs
+                value={detailsTab}
+                onChange={(value) => setDetailsTab(value === "live" ? "live" : "moves")}
+                keepMounted={false}
+                style={{
+                  flex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  minHeight: 0,
+                  overflow: "hidden",
+                }}
+              >
+                <Tabs.List grow>
+                  <Tabs.Tab value="moves">{t("Board.Tabs.Moves", "Moves")}</Tabs.Tab>
+                  <Tabs.Tab value="live">{t("Board.Live.Analysis", "Live analysis")}</Tabs.Tab>
+                </Tabs.List>
+                <Tabs.Panel value="moves" flex={1} style={{ minHeight: 0, overflow: "hidden" }}>
+                  <Stack h="100%" gap="xs">
+                    <GameNotation
+                      topBar
+                      moveGrades={moveGrades}
+                      controls={
+                        <Stack gap="xs" align="center">
+                          <BoardControls
+                            editingMode={false}
+                            toggleEditingMode={toggleEditingMode}
+                            dirty={false}
+                            canTakeBack={onePlayerIsEngine}
+                            onTakeBack={onTakeBack}
+                            disableVariations
+                            allowEditing={false}
                           />
-                          <Divider orientation="vertical" />
-                          <OpponentForm
-                            sameTimeControl={sameTimeControl}
-                            opponent={player2Settings}
-                            setOpponent={setPlayer2Settings}
-                            setOtherOpponent={setPlayer1Settings}
-                          />
-                        </Group>
-                      </Box>
-
-                      <Paper withBorder p="xs" ref={openingBookRef}>
-                        <Stack gap="xs">
-                          <Checkbox
-                            label={t("Board.Opponent.SameTimeControl")}
-                            checked={sameTimeControl}
-                            onChange={(e) => {
-                              const checked = e.target.checked;
-                              setSameTimeControl(checked);
-                              if (checked) {
-                                setPlayer2Settings((prev) => ({
-                                  ...prev,
-                                  timeControl: player1Settings.timeControl,
-                                  timeUnit: player1Settings.timeUnit,
-                                  incrementUnit: player1Settings.incrementUnit,
-                                }));
-                              }
-                            }}
-                          />
-
-                          <Divider variant="dashed" />
-
-                          <Checkbox
-                            label={t("Board.Opponent.EnableOpeningBook")}
-                            checked={openingBookEnabled}
-                            onChange={(e) => setOpeningBookEnabled(e.currentTarget.checked)}
-                          />
-
-                          {openingBookEnabled && (
-                            <>
-                              <FileInput
-                                label="Opening book (.pgn/.epd/.bin/.zip)"
-                                description={t("Import.PGN.ClickToSelect")}
-                                filename={openingBookPath}
-                                onClick={handleSelectOpeningBook}
-                              />
-                              {openingBookPath?.includes(".bin") && (
-                                <NumberInput
-                                  label="Polyglot max plies"
-                                  description="Maximum number of plies from the starting position that the opening book will be used for."
-                                  min={1}
-                                  value={openingBookMaxPly}
-                                  onChange={(value) => {
-                                    if (typeof value === "number" && Number.isFinite(value)) {
-                                      setOpeningBookMaxPly(Math.max(1, Math.trunc(value)));
-                                    }
-                                  }}
-                                />
-                              )}
-                            </>
+                          {hasEngine && (
+                            <Tooltip label="Engine Logs" position="right">
+                              <ActionIcon
+                                variant={logsOpened ? "default" : "subtle"}
+                                aria-label="Engine Logs"
+                                onClick={() => toggleLogsOpened()}
+                              >
+                                <IconFileText size="1.2rem" />
+                              </ActionIcon>
+                            </Tooltip>
                           )}
                         </Stack>
-                      </Paper>
-                    </Stack>
-                  </ScrollArea>
-
-                  <Divider pb="sm" />
+                      }
+                    />
+                    <MoveControls />
+                  </Stack>
+                </Tabs.Panel>
+                <Tabs.Panel value="live" flex={1} style={{ minHeight: 0, overflow: "hidden" }}>
+                  <Stack h="100%" gap={0} style={{ minHeight: 0 }}>
+                    <Box px="sm" pt="sm" pb={4}>
+                      <SegmentedControl
+                        fullWidth
+                        size="xs"
+                        value={liveSource}
+                        onChange={(value) => setLiveSource(value as LiveSource)}
+                        data={[
+                          { value: "stockfish", label: "Stockfish" },
+                          { value: "database", label: "Database" },
+                          { value: "auto", label: "Auto" },
+                        ]}
+                      />
+                    </Box>
+                    {liveSource === "auto" && (
+                      <Group justify="space-between" px="sm" py={4} wrap="nowrap">
+                        <Text size="xs" c="dimmed">
+                          {autoUsesStockfish
+                            ? "Auto · Stockfish"
+                            : t("Board.Live.AutoDb", "Auto · Database ({{games}} games)", {
+                                games: formatNumber(dbLiveData.playableTotal),
+                              })}
+                        </Text>
+                        <Group gap={6} wrap="nowrap">
+                          <Text size="xs" c="dimmed">
+                            {t("Board.Live.MinGames", "Min.")}
+                          </Text>
+                          <NumberInput
+                            size="xs"
+                            w={72}
+                            min={1}
+                            value={autoMinGames}
+                            onChange={(value) => {
+                              if (typeof value === "number" && Number.isFinite(value)) {
+                                setAutoMinGames(Math.max(1, Math.round(value)));
+                              }
+                            }}
+                            aria-label="Minimum games for Auto database mode"
+                          />
+                        </Group>
+                      </Group>
+                    )}
+                    <Box flex={1} style={{ minHeight: 0, overflow: "hidden" }}>
+                      {liveSource === "database" ? (
+                        <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
+                          <DatabaseLivePanel data={dbLiveData} fen={currentNode.fen} />
+                        </ScrollArea>
+                      ) : liveSource === "auto" && !autoUsesStockfish ? (
+                        <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
+                          <DatabaseLivePanel data={dbLiveData} fen={currentNode.fen} />
+                        </ScrollArea>
+                      ) : (
+                        <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
+                          <LiveAnalysisPanel
+                            engine={stockfish?.name}
+                            enabled={liveSource === "auto" ? true : liveEnabled}
+                            disableToggle={liveSource === "auto"}
+                            toggle={setLiveEnabled}
+                            retry={() => setLiveRetry((attempt) => attempt + 1)}
+                            error={live?.error}
+                            lines={lines}
+                            score={score}
+                            terminal={!!finishedPosition}
+                            san={currentNode.san}
+                            grade={grade}
+                          />
+                        </ScrollArea>
+                      )}
+                    </Box>
+                  </Stack>
+                </Tabs.Panel>
+              </Tabs>
+              <Group grow wrap="nowrap">
+                {gameState === "playing" && (
                   <Button
-                    onClick={startGame}
-                    fullWidth
-                    variant="filled"
-                    disabled={error !== null || starting}
+                    variant="default"
+                    color="red"
+                    onClick={isEngineVsEngine ? handleAbort : handleResign}
+                    leftSection={<IconX />}
                   >
-                    {t("Board.Opponent.StartGame")}
+                    {isEngineVsEngine ? "Abort" : "Resign"}
                   </Button>
-                </Stack>
-              )}
-              {(gameState === "playing" || gameState === "gameOver") && (
-                <Stack h="100%">
-                  <Tabs
-                    defaultValue="info"
-                    style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}
-                  >
-                    <Tabs.List grow>
-                      <Tabs.Tab value="info">{t("Board.Tabs.Info")}</Tabs.Tab>
-                      <Tabs.Tab value="live">{t("Board.Live.Analysis", "Live analysis")}</Tabs.Tab>
-                    </Tabs.List>
-                    <Tabs.Panel value="info" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-                      <GameInfo headers={headers} />
-                    </Tabs.Panel>
-                    <Tabs.Panel value="live" style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
-                      <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
-                        <LiveAnalysisPanel
-                          engine={stockfish?.name}
-                          enabled={liveEnabled}
-                          toggle={setLiveEnabled}
-                          retry={() => setLiveRetry((attempt) => attempt + 1)}
-                          error={live?.error}
-                          lines={lines}
-                          score={score}
-                          terminal={!!finishedPosition}
-                          san={currentNode.san}
-                          grade={grade}
-                        />
-                      </ScrollArea>
-                    </Tabs.Panel>
-                  </Tabs>
-                  <Group grow>
-                    {gameState === "playing" && (
-                      <Button
-                        variant="default"
-                        color="red"
-                        onClick={isEngineVsEngine ? handleAbort : handleResign}
-                        leftSection={<IconX />}
-                      >
-                        {isEngineVsEngine ? "Abort" : "Resign"}
-                      </Button>
-                    )}
-                    {gameState === "gameOver" && (
-                      <Button variant="default" onClick={handleNewGame} leftSection={<IconPlus />}>
-                        New Game
-                      </Button>
-                    )}
-                    <Button
-                      variant="default"
-                      onClick={() => changeToAnalysisMode()}
-                      leftSection={<IconZoomCheck />}
-                    >
-                      Analyze
-                    </Button>
-
-                    {hasEngine && (
-                      <Button
-                        variant="default"
-                        onClick={() => toggleLogsOpened()}
-                        leftSection={<IconFileText size="1rem" />}
-                      >
-                        Engine Logs
-                      </Button>
-                    )}
-                  </Group>
-                </Stack>
-              )}
-            </>
+                )}
+                {gameState === "gameOver" && (
+                  <Button variant="default" onClick={handleNewGame} leftSection={<IconPlus />}>
+                    New Game
+                  </Button>
+                )}
+                <Button
+                  variant={detailsTab === "live" ? "filled" : "default"}
+                  onClick={() => setDetailsTab("live")}
+                  leftSection={<IconChartLine size="1.1rem" />}
+                >
+                  {t("Board.Live.Analysis", "Live analysis")}
+                </Button>
+              </Group>
+            </Stack>
           )}
         </Paper>
-      </BoardPanePortal>
-      <BoardPanePortal pane="bottomRight">
-        {gameState === "settingUp" && editingMode ? (
-          <EditingCard
-            boardRef={boardRef}
-            setEditingMode={toggleEditingMode}
-            selectedPiece={selectedPiece}
-            setSelectedPiece={setSelectedPiece}
-          />
-        ) : (
-          <Stack h="100%" gap="xs">
-            <GameNotation
-              topBar
-              moveGrades={moveGrades}
-              controls={
-                <BoardControls
-                  editingMode={gameState === "settingUp" && editingMode}
-                  toggleEditingMode={toggleEditingMode}
-                  dirty={false}
-                  canTakeBack={onePlayerIsEngine}
-                  onTakeBack={onTakeBack}
-                  disableVariations
-                  allowEditing={gameState === "settingUp"}
-                />
-              }
-            />
-            <MoveControls />
-          </Stack>
-        )}
       </BoardPanePortal>
     </>
   );

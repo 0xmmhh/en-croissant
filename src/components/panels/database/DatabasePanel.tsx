@@ -35,7 +35,7 @@ import LichessOptionsPanel from "./options/LichessOptionsPanel";
 import LocalOptionsPanel from "./options/LocalOptionsPanel";
 import MasterOptionsPanel from "./options/MastersOptionsPanel";
 
-type DBType =
+export type DBType =
   | { type: "local"; options: LocalOptions }
   | {
       type: "lch_all";
@@ -58,7 +58,7 @@ function sortOpenings(openings: Opening[]) {
   return openings.sort((a, b) => b.total - a.total);
 }
 
-async function fetchOpening(db: DBType, tab: string) {
+export async function fetchOpening(db: DBType, tab: string) {
   return match(db)
     .with({ type: "lch_all" }, async ({ fen, options, token }) => {
       const data = await getLichessGames(fen, options, token);

@@ -95,6 +95,7 @@ interface ChessboardProps {
     grade?: { label: string; symbol: string; icon?: string };
   };
   liveLines?: BestMoves[];
+  moveGrade?: { label: string; symbol: string; icon?: string };
 }
 
 function Board({
@@ -112,6 +113,7 @@ function Board({
   enablePremoves = false,
   liveEvaluation,
   liveLines,
+  moveGrade,
 }: ChessboardProps) {
   const { t } = useTranslation();
 
@@ -421,8 +423,9 @@ function Board({
   useHotkeys(keyMap.TOGGLE_EVAL_BAR.keys, () => setEvalOpen((e) => !e));
 
   const square = getMoveDestination(currentNode);
+  const displayGrade = liveEvaluation?.grade ?? moveGrade;
   const gradeSquare =
-    !is3d && square !== undefined && liveEvaluation?.grade
+    !is3d && square !== undefined && displayGrade
       ? squareToCoordinates(square, orientation)
       : undefined;
 
@@ -486,7 +489,7 @@ function Board({
             gap="sm"
           >
             {showComments &&
-              !liveEvaluation?.grade &&
+              !displayGrade &&
               currentNode.annotations.length > 0 &&
               currentNode.move &&
               square !== undefined && (
@@ -567,24 +570,24 @@ function Board({
                 orientation={orientation}
               />
 
-              {gradeSquare && liveEvaluation?.grade && (
+              {gradeSquare && displayGrade && (
                 <div
-                  className={`${classes.liveGrade} ${liveEvaluation.grade.icon ? classes.liveGradeIcon : ""}`}
+                  className={`${classes.liveGrade} ${displayGrade.icon ? classes.liveGradeIcon : ""}`}
                   style={{
                     left: `${gradeSquare.file * 12.5 - 1.5}%`,
                     bottom: `${gradeSquare.rank * 12.5 - 1.5}%`,
                   }}
                   role="img"
-                  aria-label={liveEvaluation.grade.label}
+                  aria-label={displayGrade.label}
                 >
-                  {liveEvaluation.grade.icon ? (
+                  {displayGrade.icon ? (
                     <img
-                      src={liveEvaluation.grade.icon}
+                      src={displayGrade.icon}
                       alt=""
                       style={{ width: "100%", height: "100%", display: "block" }}
                     />
                   ) : (
-                    liveEvaluation.grade.symbol
+                    displayGrade.symbol
                   )}
                 </div>
               )}

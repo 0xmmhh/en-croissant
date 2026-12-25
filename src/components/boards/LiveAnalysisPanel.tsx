@@ -16,6 +16,7 @@ export default function LiveAnalysisPanel({
   terminal,
   san,
   grade,
+  disableToggle = false,
 }: {
   engine?: string;
   enabled: boolean;
@@ -27,6 +28,7 @@ export default function LiveAnalysisPanel({
   terminal: boolean;
   san?: string | null;
   grade?: MoveGrade;
+  disableToggle?: boolean;
 }) {
   const { t } = useTranslation();
   const [showAllLines, setShowAllLines] = useState(false);
@@ -41,7 +43,7 @@ export default function LiveAnalysisPanel({
         </Text>
         <Switch
           checked={enabled && !!engine}
-          disabled={!engine}
+          disabled={!engine || disableToggle}
           aria-label={t("Board.Live.Analysis", "Live analysis")}
           onChange={(event) => toggle(event.currentTarget.checked)}
           size="sm"
