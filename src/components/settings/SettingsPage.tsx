@@ -1,7 +1,10 @@
 import {
   ActionIcon,
+  Anchor,
+  Box,
   Card,
   Group,
+  NumberInput,
   ScrollArea,
   Select,
   Stack,
@@ -16,9 +19,11 @@ import { useHotkeys } from "@mantine/hooks";
 import {
   IconBook,
   IconBrush,
+  IconChartLine,
   IconChess,
   IconFlag,
   IconFolder,
+  IconInfoCircle,
   IconKeyboard,
   IconMouse,
   IconReload,
@@ -28,14 +33,18 @@ import {
 } from "@tabler/icons-react";
 import { useLoaderData } from "@tanstack/react-router";
 import { open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useAtom } from "jotai";
 import { RESET } from "jotai/utils";
-import posthog from "posthog-js";
+import { syncTelemetry } from "@/utils/telemetry";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  autoLiveMinGamesAtom,
   autoPromoteAtom,
   autoSaveAtom,
+  backgroundGraderDepthAtom,
+  backgroundGraderEnabledAtom,
   defaultPanelTabAtom,
   enableBoardScrollAtom,
   eraseDrawablesOnClickAtom,
@@ -43,6 +52,8 @@ import {
   materialDisplayAtom,
   moveHighlightAtom,
   moveInputAtom,
+  liveSourceAtom,
+  type LiveSource,
   moveMethodAtom,
   moveNotationTypeAtom,
   nativeBarAtom,
@@ -78,6 +89,7 @@ import VolumeSlider from "./VolumeSlider";
 
 type SettingCategory =
   | "board"
+  | "live"
   | "inputs"
   | "anarchy"
   | "appearance"
@@ -138,11 +150,7 @@ function TelemetrySwitch() {
       onChange={(event) => {
         const newValue = event.currentTarget.checked;
         setEnabled(newValue);
-        if (newValue) {
-          posthog.opt_in_capturing();
-        } else {
-          posthog.opt_out_capturing();
-        }
+        syncTelemetry(newValue);
       }}
       styles={{
         track: { cursor: "pointer" },
@@ -183,9 +191,99 @@ export default function Page() {
   const [materialDisplay, setMaterialDisplay] = useAtom(materialDisplayAtom);
   const [defaultPanelTab, setDefaultPanelTab] = useAtom(defaultPanelTabAtom);
   const [practiceAutoDifficulty, setPracticeAutoDifficulty] = useAtom(practiceAutoDifficultyAtom);
+  const [liveSource, setLiveSource] = useAtom(liveSourceAtom);
+  const [graderDepth, setGraderDepth] = useAtom(backgroundGraderDepthAtom);
+  const [autoMinGames, setAutoMinGames] = useAtom(autoLiveMinGamesAtom);
 
   const settings: SettingItem[] = useMemo(
     () => [
+      {
+        id: "live-source",
+        category: "live",
+        title: t("Settings.Live.DefaultSource", "Default live analysis source"),
+        description: t(
+          "Settings.Live.DefaultSource.Desc",
+          "Source selected in the Live analysis tab (Stockfish, Database or Auto)",
+        ),
+        keywords: ["live", "stockfish", "database", "auto", "source"],
+        render: () => (
+          <Select
+            w={200}
+            allowDeselect={false}
+            data={[
+              { value: "stockfish", label: "Stockfish" },
+              { value: "database", label: "Database" },
+              { value: "auto", label: "Auto" },
+            ]}
+            value={liveSource}
+            onChange={(val) => {
+              if (val === "stockfish" || val === "database" || val === "auto") {
+                setLiveSource(val as LiveSource);
+              }
+            }}
+          />
+        ),
+      },
+      {
+        id: "live-background-grader",
+        category: "live",
+        title: t("Settings.Live.BackgroundGrader", "Background move grading"),
+        description: t(
+          "Settings.Live.BackgroundGrader.Desc",
+          "Grade your moves with lightweight Stockfish when live Stockfish analysis is off",
+        ),
+        keywords: ["move", "grades", "grading", "grader", "background", "stockfish"],
+        render: () => <SettingsSwitch atom={backgroundGraderEnabledAtom} />,
+      },
+      {
+        id: "live-grader-depth",
+        category: "live",
+        title: t("Settings.Live.GraderDepth", "Background grader depth"),
+        description: t(
+          "Settings.Live.GraderDepth.Desc",
+          "Search depth for background move grades (lower depth is lighter on CPU)",
+        ),
+        keywords: ["grader", "depth", "stockfish"],
+        render: () => (
+          <NumberInput
+            w={200}
+            min={4}
+            max={20}
+            allowDecimal={false}
+            allowNegative={false}
+            value={graderDepth}
+            onChange={(val) => {
+              if (typeof val === "number" && Number.isFinite(val)) {
+                setGraderDepth(Math.min(20, Math.max(4, Math.round(val))));
+              }
+            }}
+          />
+        ),
+      },
+      {
+        id: "live-auto-min-games",
+        category: "live",
+        title: t("Settings.Live.AutoMinGames", "Auto mode minimum games"),
+        description: t(
+          "Settings.Live.AutoMinGames.Desc",
+          "In Auto mode, switch to Stockfish when database games in position drop below this number",
+        ),
+        keywords: ["auto", "database", "games", "threshold"],
+        render: () => (
+          <NumberInput
+            w={200}
+            min={1}
+            allowDecimal={false}
+            allowNegative={false}
+            value={autoMinGames}
+            onChange={(val) => {
+              if (typeof val === "number" && Number.isFinite(val)) {
+                setAutoMinGames(Math.max(1, Math.round(val)));
+              }
+            }}
+          />
+        ),
+      },
       // Board settings
       {
         id: "piece-dest",
@@ -227,10 +325,14 @@ export default function Page() {
         keywords: ["notation", "letters", "symbols", "pieces"],
         render: () => (
           <Select
+            w={200}
             data={[
               { label: t("Settings.MoveNotation.Letters"), value: "letters" },
               { label: t("Settings.MoveNotation.Symbols"), value: "symbols" },
-              { label: "LAN (Large Algebraic Notation)", value: "lan" },
+              {
+                label: t("Settings.MoveNotation.LAN", "LAN (Long Algebraic Notation)"),
+                value: "lan",
+              },
             ]}
             allowDeselect={false}
             value={moveNotationType}
@@ -246,6 +348,7 @@ export default function Page() {
         keywords: ["drag", "click", "move", "pieces"],
         render: () => (
           <Select
+            w={200}
             data={[
               { label: t("Settings.MoveMethod.Drag"), value: "drag" },
               { label: t("Settings.MoveMethod.Click"), value: "select" },
@@ -265,6 +368,7 @@ export default function Page() {
         keywords: ["animation", "speed", "pieces", "move", "fast", "slow"],
         render: () => (
           <Select
+            w={200}
             data={[
               { label: t("Settings.PieceAnimation.None"), value: "none" },
               { label: t("Settings.PieceAnimation.Fast"), value: "fast" },
@@ -317,6 +421,7 @@ export default function Page() {
         keywords: ["coordinates", "a-h", "1-8"],
         render: () => (
           <Select
+            w={200}
             data={[
               { label: t("Settings.Coordinates.None"), value: "no" },
               { label: t("Settings.Coordinates.Edge"), value: "edge" },
@@ -368,6 +473,7 @@ export default function Page() {
         keywords: ["material", "captured", "pieces", "difference"],
         render: () => (
           <Select
+            w={200}
             data={[
               { label: t("Settings.MaterialDisplay.Diff"), value: "diff" },
               { label: t("Settings.MaterialDisplay.All"), value: "all" },
@@ -387,6 +493,7 @@ export default function Page() {
         keywords: ["default", "panel", "tab", "open", "analysis", "database", "annotate", "info"],
         render: () => (
           <Select
+            w={200}
             data={[
               { label: t("Board.Tabs.Analysis"), value: "analysis" },
               { label: t("Board.Tabs.Database"), value: "database" },
@@ -436,6 +543,7 @@ export default function Page() {
         keywords: ["language", "locale", "translation"],
         render: () => (
           <Select
+            w={200}
             allowDeselect={false}
             data={[
               { value: "be_BY", label: "Belarusian" },
@@ -474,6 +582,7 @@ export default function Page() {
               keywords: ["title", "bar", "native", "custom"],
               render: () => (
                 <Select
+                  w={200}
                   allowDeselect={false}
                   data={[
                     {
@@ -541,6 +650,7 @@ export default function Page() {
         keywords: ["repertoire", "auto", "difficulty", "select", "anki"],
         render: () => (
           <Select
+            w={200}
             allowDeselect={false}
             data={[
               { label: t("Settings.Repertoire.AutoDifficulty.None"), value: "none" },
@@ -693,6 +803,12 @@ export default function Page() {
       setDefaultPanelTab,
       practiceAutoDifficulty,
       setPracticeAutoDifficulty,
+      liveSource,
+      setLiveSource,
+      graderDepth,
+      setGraderDepth,
+      autoMinGames,
+      setAutoMinGames,
     ],
   );
 
@@ -707,6 +823,11 @@ export default function Page() {
         title: t("Settings.Board"),
         description: t("Settings.Board.Desc"),
         icon: <IconChess size="1rem" />,
+      },
+      live: {
+        title: t("Settings.Live", "Live analysis"),
+        description: t("Settings.Live.Desc", "Live analysis and move grading options"),
+        icon: <IconChartLine size="1rem" />,
       },
       inputs: {
         title: t("Settings.Inputs"),
@@ -844,8 +965,8 @@ export default function Page() {
       {filteredSettings ? (
         <ScrollArea flex={1} px="md">
           {renderSearchResults()}
-          <Text size="xs" c="dimmed" ta="right" py="md">
-            En Croissant v{version}
+          <Text size="xs" c="dimmed" ta="left" pl="xs" py="md">
+            Based on En Croissant v{version}
           </Text>
         </ScrollArea>
       ) : (
@@ -863,6 +984,9 @@ export default function Page() {
           <Tabs.List h="100%">
             <Tabs.Tab value="board" leftSection={<IconChess size="1rem" />}>
               {t("Settings.Board")}
+            </Tabs.Tab>
+            <Tabs.Tab value="live" leftSection={<IconChartLine size="1rem" />}>
+              {t("Settings.Live", "Live analysis")}
             </Tabs.Tab>
             <Tabs.Tab value="inputs" leftSection={<IconMouse size="1rem" />}>
               {t("Settings.Inputs")}
@@ -888,6 +1012,9 @@ export default function Page() {
             <Tabs.Tab value="privacy" leftSection={<IconShield size="1rem" />}>
               {t("Settings.Privacy")}
             </Tabs.Tab>
+            <Tabs.Tab value="info" leftSection={<IconInfoCircle size="1rem" />}>
+              {t("Board.Tabs.Info", "Info")}
+            </Tabs.Tab>
           </Tabs.List>
           <Stack flex={1} miw={0} px="md">
             <ScrollArea flex={1}>
@@ -898,6 +1025,14 @@ export default function Page() {
                     {t("Settings.Board.Desc")}
                   </Text>
                   {renderCategorySettings("board")}
+                </Tabs.Panel>
+
+                <Tabs.Panel value="live">
+                  <Text className={classes.title}>{t("Settings.Live", "Live analysis")}</Text>
+                  <Text size="xs" c="dimmed" mt={3} mb="lg">
+                    {t("Settings.Live.Desc", "Live analysis and move grading options")}
+                  </Text>
+                  {renderCategorySettings("live")}
                 </Tabs.Panel>
 
                 <Tabs.Panel value="inputs">
@@ -993,11 +1128,103 @@ export default function Page() {
                   </Text>
                   {renderCategorySettings("privacy")}
                 </Tabs.Panel>
+
+                <Tabs.Panel value="info">
+                  <Text className={classes.title}>{t("Board.Tabs.Info", "Info")}</Text>
+                  <Text size="xs" c="dimmed" mt={3} mb="lg">
+                    {t("Settings.Info.Desc", "About this build of En Croissant")}
+                  </Text>
+                  <Stack gap="sm">
+                    <Text fw={600} size="sm">
+                      En Croissant — {t("Settings.Info.Badge", "Personal redesigned build")}
+                    </Text>
+                    <Text size="sm">
+                      {t(
+                        "Settings.Info.About",
+                        "This is a redesigned and rebuilt version of En Croissant. It adds a custom dark interface, live analysis with Stockfish and opening databases, automatic move grading and faster local game startup.",
+                      )}
+                    </Text>
+                    <Group gap={4} wrap="wrap">
+                      <Text size="sm">{t("Settings.Info.BasedOnLabel", "Based on")}</Text>
+                      <Anchor
+                        c="blue"
+                        href="https://github.com/franciscoBSalgueiro/en-croissant"
+                        size="sm"
+                        underline="hover"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void openUrl("https://github.com/franciscoBSalgueiro/en-croissant");
+                        }}
+                      >
+                        En Croissant
+                      </Anchor>
+                    </Group>
+                    <Group gap={4} wrap="wrap">
+                      <Text size="sm">{t("Settings.Info.AuthorLabel", "Original author")}:</Text>
+                      <Anchor
+                        c="blue"
+                        href="https://github.com/franciscoBSalgueiro"
+                        size="sm"
+                        underline="hover"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void openUrl("https://github.com/franciscoBSalgueiro");
+                        }}
+                      >
+                        Francisco B. Salgueiro
+                      </Anchor>
+                    </Group>
+                    <Group gap={4} wrap="wrap">
+                      <Text size="sm">
+                        {t("Settings.Info.OriginalRepoLabel", "Original repository")}:
+                      </Text>
+                      <Anchor
+                        c="blue"
+                        href="https://github.com/franciscoBSalgueiro/en-croissant"
+                        size="sm"
+                        underline="hover"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void openUrl("https://github.com/franciscoBSalgueiro/en-croissant");
+                        }}
+                      >
+                        github.com/franciscoBSalgueiro/en-croissant
+                      </Anchor>
+                    </Group>
+                    <Group gap={4} wrap="wrap">
+                      <Text size="sm">{t("Settings.Info.ForkLabel", "This fork")}:</Text>
+                      <Anchor
+                        c="blue"
+                        href="https://github.com/0xmmhh/en-croissant"
+                        size="sm"
+                        underline="hover"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void openUrl("https://github.com/0xmmhh/en-croissant");
+                        }}
+                      >
+                        github.com/0xmmhh/en-croissant
+                      </Anchor>
+                    </Group>
+                    <Text size="xs" c="dimmed" mt="sm">
+                      {t(
+                        "Settings.Info.Disclaimer",
+                        "Independent personal modification. Not affiliated with or endorsed by the original author.",
+                      )}
+                    </Text>
+                  </Stack>
+                </Tabs.Panel>
               </Card>
             </ScrollArea>
-            <Text size="xs" c="dimmed" ta="right">
-              En Croissant v{version}
-            </Text>
+            <Box
+              px="xs"
+              py={4}
+              style={{ display: "flex", alignItems: "center", minHeight: "1.75rem" }}
+            >
+              <Text size="xs" c="dimmed">
+                Based on En Croissant v{version}
+              </Text>
+            </Box>
           </Stack>
         </Tabs>
       )}

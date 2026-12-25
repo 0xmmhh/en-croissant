@@ -3,7 +3,6 @@ import { AppShellSection, Stack, Tooltip } from "@mantine/core";
 import {
   type Icon,
   IconChess,
-  IconChessKnightFilled,
   IconCpu,
   IconDatabase,
   IconFiles,
@@ -62,9 +61,7 @@ export function SideBar() {
     <>
       <AppShellSection grow>
         <Stack align="center" gap={4}>
-          <div className={classes.logo} aria-hidden>
-            <IconChessKnightFilled size="1.25rem" />
-          </div>
+          <img src="/logo.png" alt="En Croissant" className={classes.logo} />
           {links}
         </Stack>
       </AppShellSection>

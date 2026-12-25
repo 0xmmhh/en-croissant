@@ -15,17 +15,15 @@ import {
 } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { IconAlertCircle, IconDatabase, IconTrophy } from "@tabler/icons-react";
-import { join, resolve } from "@tauri-apps/api/path";
 import { useAtom } from "jotai";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands } from "@/bindings";
 import { enginesAtom } from "@/state/atoms";
-import { getEnginesDir } from "@/utils/directories";
 import {
+  installRemoteEngine,
   type LocalEngine,
   type RemoteEngine,
-  requiredEngineSettings,
   useDefaultEngines,
 } from "@/utils/engines";
 import { usePlatform } from "@/utils/files";
@@ -212,38 +210,14 @@ function EngineCard({
   const [inProgress, setInProgress] = useState<boolean>(false);
   const [, setEngines] = useAtom(enginesAtom);
   const downloadEngine = useCallback(
-    async (id: number, url: string) => {
+    async (id: number) => {
       setInProgress(true);
-      const enginesDir = await getEnginesDir();
-      let path = await resolve(enginesDir, `${url.slice(url.lastIndexOf("/") + 1)}`);
-      if (/\.(?:zip|tar|tar\.gz)(?:[?#]|$)/.test(url)) {
-        path = enginesDir;
+      try {
+        await installRemoteEngine(engine, `engine_${id}`, setEngines);
+      } catch (err) {
+        console.error(err);
+        setInProgress(false);
       }
-      await commands.downloadFile(`engine_${id}`, url, path, null, null, null);
-      let enginesDirPath = enginesDir;
-      if (enginesDirPath.endsWith("/") || enginesDirPath.endsWith("\\")) {
-        enginesDirPath = enginesDirPath.slice(0, -1);
-      }
-      const enginePath = await join(enginesDirPath, ...engine.path.split("/"));
-      await commands.setFileAsExecutable(enginePath);
-      const config = unwrap(await commands.getEngineConfig(enginePath));
-      setEngines(async (prev) => [
-        ...(await prev),
-        {
-          ...engine,
-          id: crypto.randomUUID(),
-          type: "local",
-          path: enginePath,
-          loaded: true,
-          settings: config.options
-            .filter((o) => requiredEngineSettings.includes(o.value.name))
-            .map((o) => ({
-              name: o.value.name,
-              // @ts-expect-error
-              value: o.value.default,
-            })),
-        },
-      ]);
     },
     [engine, setEngines],
   );
@@ -281,8 +255,7 @@ function EngineCard({
               finalizing: t("Common.Extracting"),
             }}
             onClick={() => {
-              if (!engine.downloadLink) return;
-              downloadEngine(engineId, engine.downloadLink);
+              downloadEngine(engineId);
             }}
             inProgress={inProgress}
             setInProgress={setInProgress}

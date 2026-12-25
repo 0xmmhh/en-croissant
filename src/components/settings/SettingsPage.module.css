@@ -16,6 +16,9 @@
 }
 
 .control {
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
   min-inline-size: 0;
   max-inline-size: 100%;
 }

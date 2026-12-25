@@ -1,8 +1,10 @@
+import { join, resolve } from "@tauri-apps/api/path";
 import { fetch } from "@tauri-apps/plugin-http";
 import type { Platform } from "@tauri-apps/plugin-os";
 import useSWR from "swr";
 import { z } from "zod";
 import { type BestMoves, commands, type EngineOptions, type GoMode } from "@/bindings";
+import { getEnginesDir } from "./directories";
 import { unwrap } from "./unwrap";
 
 export const requiredEngineSettings = ["MultiPV", "Threads", "Hash"];
@@ -127,4 +129,43 @@ export function useDefaultEngines(os: Platform | undefined, opened: boolean) {
         error,
         isLoading,
     };
+}
+
+export async function installRemoteEngine(
+    engine: LocalEngine,
+    downloadId: string,
+    setEngines: (updater: (prev: Engine[] | Promise<Engine[]>) => Promise<Engine[]>) => void,
+): Promise<void> {
+    const url = engine.downloadLink;
+    if (!url) throw new Error("Engine download URL is missing");
+    const enginesDir = await getEnginesDir();
+    let path = await resolve(enginesDir, `${url.slice(url.lastIndexOf("/") + 1)}`);
+    if (/\.(?:zip|tar|tar\.gz)(?:[?#]|$)/.test(url)) {
+        path = enginesDir;
+    }
+    await commands.downloadFile(downloadId, url, path, null, null, null);
+    let cleanDir = enginesDir;
+    if (cleanDir.endsWith("/") || cleanDir.endsWith("\\")) {
+        cleanDir = cleanDir.slice(0, -1);
+    }
+    const enginePath = await join(cleanDir, ...engine.path.split("/"));
+    await commands.setFileAsExecutable(enginePath);
+    const config = unwrap(await commands.getEngineConfig(enginePath));
+    setEngines(async (prev) => [
+        ...(await prev),
+        {
+            ...engine,
+            id: crypto.randomUUID(),
+            type: "local",
+            path: enginePath,
+            loaded: true,
+            settings: config.options
+                .filter((o) => requiredEngineSettings.includes(o.value.name))
+                .map((o) => ({
+                    name: o.value.name,
+                    // @ts-expect-error
+                    value: o.value.default,
+                })),
+        },
+    ]);
 }

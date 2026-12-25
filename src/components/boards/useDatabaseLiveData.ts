@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { atomWithStorage } from "jotai/utils";
 import { useAtom, useAtomValue } from "jotai";
 import { useDebouncedValue } from "@mantine/hooks";
-import useSWR from "swr/immutable";
+import useSWR from "swr";
+import useSWRImmutable from "swr/immutable";
 import { getDatabases } from "@/utils/db";
 import {
     fetchOpening,
@@ -30,7 +31,7 @@ export function useDatabaseLiveData(enabled: boolean, fen: string, tabId: string
     const lichessOptions = useAtomValue(lichessOptionsAtom);
     const sessions = useAtomValue(sessionsAtom);
 
-    const { data: databases } = useSWR(enabled ? "databases" : null, () => getDatabases());
+    const { data: databases } = useSWRImmutable(enabled ? "databases" : null, () => getDatabases());
     const localDbs = (databases ?? []).filter((d) => d.type === "success");
 
     const savedValid =
@@ -84,8 +85,13 @@ export function useDatabaseLiveData(enabled: boolean, fen: string, tabId: string
     const {
         data: openingData,
         isLoading,
+        isValidating,
         error,
-    } = useSWR(canQuery ? dbType : null, (d: DBType) => fetchOpening(d, tabId));
+    } = useSWR(canQuery ? dbType : null, (d: DBType) => fetchOpening(d, tabId), {
+        revalidateOnFocus: false,
+        revalidateOnReconnect: false,
+        keepPreviousData: true,
+    });
 
     const openings = openingData?.openings ?? [];
     const playableTotal = openings
@@ -134,6 +140,7 @@ export function useDatabaseLiveData(enabled: boolean, fen: string, tabId: string
         openings,
         playableTotal,
         isLoading,
+        loading: isLoading || isValidating,
         error,
         missingExplorerToken,
         noLocalDatabase,

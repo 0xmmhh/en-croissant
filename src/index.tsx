@@ -26,6 +26,10 @@ import zh_TW from "./translation/zh-TW.json";
 import { setAutoFreeze } from "immer";
 import LanguageDetector from "i18next-browser-languagedetector";
 
+if (!localStorage.getItem("i18nextLng")) {
+  localStorage.setItem("i18nextLng", "pl-PL");
+}
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)

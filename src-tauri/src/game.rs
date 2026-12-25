@@ -1877,3 +1877,150 @@ pub async fn get_game_engine_logs(
 ) -> Result<Vec<EngineLog>, Error> {
     state.game_manager.get_engine_logs(&game_id, &color).await
 }
+
+#[cfg(test)]
+mod opening_book_tests {
+    use super::*;
+    use std::io::Write;
+
+    const SAMPLE_PGN: &str = r#"[Event "Sample Book - Ruy Lopez"]
+[White "Book"]
+[Black "Book"]
+[Result "*"]
+
+1. e4 {komentarz do pominięcia} e5 (1... e6 2. d4 d5) 2. Nf3 Nc6 3. Bb5 a6 (3... Nf6 4. O-O) 4. Ba4 Nf6 5. O-O Be7 *
+
+[Event "Sample Book - Italian"]
+[White "Book"]
+[Black "Book"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 1-0
+
+[Event "Sample Book - Najdorf"]
+[White "Book"]
+[Black "Book"]
+[Result "*"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 *
+
+[Event "Sample Book - QGD"]
+[White "Book"]
+[Black "Book"]
+[Result "1/2-1/2"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 1/2-1/2
+"#;
+
+    fn write_pgn_file(contents: &str) -> tempfile::NamedTempFile {
+        let mut file = tempfile::Builder::new()
+            .suffix(".pgn")
+            .tempfile()
+            .expect("create temp pgn file");
+        file.write_all(contents.as_bytes()).expect("write pgn");
+        file.flush().expect("flush pgn");
+        file
+    }
+
+    fn book_config(path: &str, max_ply: usize) -> GameConfig {
+        GameConfig {
+            white: PlayerConfig::Human {
+                name: "White".to_string(),
+            },
+            black: PlayerConfig::Human {
+                name: "Black".to_string(),
+            },
+            white_time_control: None,
+            black_time_control: None,
+            initial_fen: Some("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1".to_string()),
+            initial_moves: vec!["d2d4".to_string()],
+            opening_book: Some(OpeningBookConfig {
+                path: path.to_string(),
+                max_ply,
+            }),
+        }
+    }
+
+    #[test]
+    fn pgn_book_preplays_mainline_ignoring_variations_comments_and_max_ply() {
+        let pgn = "[Event \"Ruy Lopez\"]\n\n1. e4 {comment} e5 (1... c5 2. Nf3 d6) 2. Nf3 Nc6 3. Bb5 a6 (3... Nf6 4. O-O) 4. Ba4 Nf6 5. O-O Be7 *\n";
+        let file = write_pgn_file(pgn);
+        let path = file.path().to_string_lossy().to_string();
+        let result = apply_opening_book(book_config(&path, 2)).expect("apply book");
+
+        assert!(result.polyglot_book.is_none());
+        assert_eq!(result.config.initial_moves.len(), 10);
+
+        let controller =
+            GameController::new("book-test".to_string(), result.config).expect("controller");
+        let state = controller.get_state();
+        let ucis: Vec<&str> = state.moves.iter().map(|m| m.uci.as_str()).collect();
+        assert_eq!(
+            ucis,
+            vec![
+                "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "e1g1", "f8e7"
+            ]
+        );
+        assert_eq!(state.ply, 10);
+        assert_eq!(state.moves.last().map(|m| m.san.as_str()), Some("Be7"));
+        assert_eq!(state.turn, "white");
+        assert_eq!(state.white_player, "White");
+    }
+
+    #[test]
+    fn pgn_book_respects_fen_tag() {
+        let pgn = "[Event \"Endgame\"]\n[FEN \"8/8/4k3/8/4P3/4K3/8/8 w - - 0 1\"]\n\n1. Kd3 Kd6 *\n";
+        let file = write_pgn_file(pgn);
+        let path = file.path().to_string_lossy().to_string();
+        let result = apply_opening_book(book_config(&path, 40)).expect("apply book");
+
+        let controller =
+            GameController::new("book-fen-test".to_string(), result.config).expect("controller");
+        let state = controller.get_state();
+        assert_eq!(
+            state.initial_fen,
+            "8/8/4k3/8/4P3/4K3/8/8 w - - 0 1".to_string()
+        );
+        let ucis: Vec<&str> = state.moves.iter().map(|m| m.uci.as_str()).collect();
+        assert_eq!(ucis, vec!["e3d3", "e6d6"]);
+        assert_eq!(state.ply, 2);
+    }
+
+    #[test]
+    fn pgn_book_skips_illegal_and_empty_games() {
+        let pgn = "[Event \"Empty\"]\n\n*\n\n[Event \"Bad\"]\n\n1. e4 e5 2. exd5 *\n\n[Event \"Good\"]\n\n1. d4 d5 *\n";
+        let file = write_pgn_file(pgn);
+        let path = file.path().to_string_lossy().to_string();
+        for _ in 0..5 {
+            let result = apply_opening_book(book_config(&path, 40)).expect("apply book");
+            let controller =
+                GameController::new("book-filter-test".to_string(), result.config)
+                    .expect("controller");
+            let state = controller.get_state();
+            let ucis: Vec<&str> = state.moves.iter().map(|m| m.uci.as_str()).collect();
+            assert_eq!(ucis, vec!["d2d4", "d7d5"]);
+        }
+    }
+
+    #[test]
+    fn pgn_book_selects_valid_game_from_sample_book() {
+        let file = write_pgn_file(SAMPLE_PGN);
+        let path = file.path().to_string_lossy().to_string();
+        let allowed: Vec<Vec<&str>> = vec![
+            vec!["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "g8f6", "e1g1", "f8e7"],
+            vec!["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4"],
+            vec!["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6", "b1c3", "a7a6"],
+            vec!["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "f8e7"],
+        ];
+
+        for _ in 0..8 {
+            let result = apply_opening_book(book_config(&path, 3)).expect("apply book");
+            let controller =
+                GameController::new("book-sample-test".to_string(), result.config)
+                    .expect("controller");
+            let state = controller.get_state();
+            let ucis: Vec<&str> = state.moves.iter().map(|m| m.uci.as_str()).collect();
+            assert!(allowed.iter().any(|game| *game == ucis), "unexpected book line: {:?}", ucis);
+        }
+    }
+}

@@ -18,11 +18,13 @@ function OpeningsTable({
   loading,
   fen,
   readOnly = false,
+  emptyState,
 }: {
   openings: Opening[];
   loading: boolean;
   fen: string;
   readOnly?: boolean;
+  emptyState?: string;
 }) {
   const store = useContext(TreeStateContext)!;
   const makeMove = useStore(store, (s) => s.makeMove);
@@ -56,8 +58,10 @@ function OpeningsTable({
 
   return (
     <DataTable
+      flex={1}
+      style={{ minHeight: 0 }}
       withTableBorder
-      highlightOnHover
+      highlightOnHover={!readOnly}
       records={openings}
       fetching={loading || openings === null}
       rowStyle={(game, i) => {
@@ -133,7 +137,7 @@ function OpeningsTable({
         },
       ]}
       idAccessor="move"
-      emptyState={"No games found"}
+      emptyState={emptyState ?? "No games found"}
       onRowClick={readOnly ? undefined : ({ record }) => makeMove({ payload: record.move })}
     />
   );

@@ -25,7 +25,7 @@ export default function RepertoireMinGamesSetting() {
   }, [minGames]);
 
   return (
-    <Group wrap="nowrap">
+    <Group wrap="nowrap" justify="flex-end">
       <Select
         w={200}
         allowDeselect={false}

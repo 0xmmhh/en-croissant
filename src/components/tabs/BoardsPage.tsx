@@ -1,13 +1,19 @@
 import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import { ActionIcon, Box, ScrollArea, Tabs } from "@mantine/core";
 import { useElementSize, useHotkeys } from "@mantine/hooks";
-import { IconPlus } from "@tabler/icons-react";
+import { IconLayoutSidebar, IconPlus } from "@tabler/icons-react";
 import { useAtom, useAtomValue, useStore } from "jotai";
 import { startTransition, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { match } from "ts-pattern";
 import { commands } from "@/bindings";
-import { activeTabAtom, isCompactLayoutAtom, showTabBarAtom, tabsAtom } from "@/state/atoms";
+import {
+  activeTabAtom,
+  isCompactLayoutAtom,
+  showSidebarAtom,
+  showTabBarAtom,
+  tabsAtom,
+} from "@/state/atoms";
 import { keyMapAtom } from "@/state/keybinds";
 import { createDebouncedSessionStorage } from "@/state/store/debouncedStorage";
 import { cancelReport, reportStore } from "@/state/store/reports";
@@ -165,6 +171,8 @@ export default function BoardsPage() {
 
   const keyMap = useAtomValue(keyMapAtom);
   const showTabBar = useAtomValue(showTabBarAtom);
+  const [showSidebar, setShowSidebar] = useAtom(showSidebarAtom);
+  const isMacOverlay = import.meta.env.VITE_PLATFORM === "darwin";
 
   const handleSetActiveTab = useCallback(
     (v: string) => {
@@ -218,73 +226,92 @@ export default function BoardsPage() {
         />
       )}
       {showTabBar && (
-        <ScrollArea scrollbarSize={6} className={classes.tabsHeader}>
-          <DragDropContext
-            onDragEnd={({ destination, source }) =>
-              destination?.index !== undefined &&
-              setTabs((prev) => {
-                const result = Array.from(prev);
-                const [removed] = result.splice(source.index, 1);
-                result.splice(destination.index, 0, removed);
-                return result;
-              })
-            }
-          >
-            <Droppable droppableId="droppable" direction="horizontal">
-              {(provided) => (
-                <div
-                  ref={provided.innerRef}
-                  {...provided.droppableProps}
-                  style={{ display: "flex" }}
-                >
-                  {tabs.map((tab, i) => (
-                    <Draggable key={tab.value} draggableId={tab.value} index={i}>
-                      {(provided) => (
-                        <div
-                          ref={provided.innerRef}
-                          {...provided.draggableProps}
-                          {...provided.dragHandleProps}
-                        >
-                          <BoardTab
-                            tab={tab}
-                            tabType={tab.type}
-                            setActiveTab={handleSetActiveTab}
-                            closeTab={closeTab}
-                            renameTab={renameTab}
-                            duplicateTab={duplicateTab}
-                            selected={activeTab === tab.value}
-                          />
-                        </div>
-                      )}
-                    </Draggable>
-                  ))}
-                  {provided.placeholder}
-                  <ActionIcon
-                    aria-label={t("Tab.NewTab")}
-                    variant="default"
-                    radius={0}
-                    onClick={() =>
-                      createTab({
-                        tab: {
-                          name: t("Tab.NewTab"),
-                          type: "new",
-                        },
-                        setTabs,
-                        setActiveTab,
-                      })
-                    }
-                    classNames={{
-                      root: classes.newTab,
-                    }}
+        <Box className={classes.tabsHeader}>
+          {isMacOverlay && (
+            <>
+              <div
+                data-tauri-drag-region
+                style={{ width: showSidebar ? "1rem" : "4.5rem", flexShrink: 0 }}
+              />
+              <ActionIcon
+                variant="subtle"
+                aria-label={t("Settings.Keybinds.Actions.TOGGLE_SIDEBAR", "Toggle sidebar")}
+                title={t("Settings.Keybinds.Actions.TOGGLE_SIDEBAR", "Toggle sidebar")}
+                onClick={() => setShowSidebar((prev) => !prev)}
+                style={{ flexShrink: 0, marginRight: 4 }}
+              >
+                <IconLayoutSidebar size="1.1rem" />
+              </ActionIcon>
+            </>
+          )}
+          <ScrollArea scrollbarSize={6} style={{ flex: 1, minWidth: 0 }}>
+            <DragDropContext
+              onDragEnd={({ destination, source }) =>
+                destination?.index !== undefined &&
+                setTabs((prev) => {
+                  const result = Array.from(prev);
+                  const [removed] = result.splice(source.index, 1);
+                  result.splice(destination.index, 0, removed);
+                  return result;
+                })
+              }
+            >
+              <Droppable droppableId="droppable" direction="horizontal">
+                {(provided) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.droppableProps}
+                    style={{ display: "flex" }}
                   >
-                    <IconPlus />
-                  </ActionIcon>
-                  <div className={classes.tabsFiller} />
-                </div>
-              )}
-            </Droppable>
-          </DragDropContext>
-        </ScrollArea>
+                    {tabs.map((tab, i) => (
+                      <Draggable key={tab.value} draggableId={tab.value} index={i}>
+                        {(provided) => (
+                          <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            {...provided.dragHandleProps}
+                          >
+                            <BoardTab
+                              tab={tab}
+                              tabType={tab.type}
+                              setActiveTab={handleSetActiveTab}
+                              closeTab={closeTab}
+                              renameTab={renameTab}
+                              duplicateTab={duplicateTab}
+                              selected={activeTab === tab.value}
+                            />
+                          </div>
+                        )}
+                      </Draggable>
+                    ))}
+                    {provided.placeholder}
+                    <ActionIcon
+                      aria-label={t("Tab.NewTab")}
+                      variant="default"
+                      radius={0}
+                      onClick={() =>
+                        createTab({
+                          tab: {
+                            name: t("Tab.NewTab"),
+                            type: "new",
+                          },
+                          setTabs,
+                          setActiveTab,
+                        })
+                      }
+                      classNames={{
+                        root: classes.newTab,
+                      }}
+                    >
+                      <IconPlus />
+                    </ActionIcon>
+                    <div className={classes.tabsFiller} data-tauri-drag-region />
+                  </div>
+                )}
+              </Droppable>
+            </DragDropContext>
+          </ScrollArea>
+        </Box>
       )}
       {tabs.map((tab) => (
         <BoardTabPanel key={tab.value} tab={tab} closing={pendingClose === tab.value} />

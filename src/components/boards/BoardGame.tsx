@@ -20,6 +20,9 @@ import {
   IconArrowsExchange,
   IconChartLine,
   IconFileText,
+  IconInfoCircle,
+  IconMedal,
+  IconPlayerStop,
   IconPlus,
   IconX,
 } from "@tabler/icons-react";
@@ -28,7 +31,6 @@ import type { Color, Piece } from "chessops";
 import { makeUci } from "chessops";
 import { INITIAL_FEN } from "chessops/fen";
 import { useAtom, useAtomValue } from "jotai";
-import { atomWithStorage } from "jotai/utils";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { match } from "ts-pattern";
@@ -45,7 +47,12 @@ import {
 import type { ChessgroundRef } from "@/chessground/Chessground";
 import {
   activeTabAtom,
+  autoLiveMinGamesAtom,
+  backgroundGraderDepthAtom,
+  backgroundGraderEnabledAtom,
   flipBoardAfterMoveAtom,
+  liveSourceAtom,
+  type LiveSource,
   currentGameIdAtom,
   currentGameStateAtom,
   currentPlayersAtom,
@@ -68,6 +75,7 @@ import { type GameHeaders, treeIteratorMainLine } from "@/utils/treeReducer";
 import { unwrap } from "@/utils/unwrap";
 import EngineLogsView from "../common/EngineLogsView";
 import FileInput from "../common/FileInput";
+import GameInfo from "../common/GameInfo";
 import GameNotation from "../common/GameNotation";
 import MoveControls from "../common/MoveControls";
 import { TreeStateContext } from "../common/TreeStateContext";
@@ -79,10 +87,6 @@ import DatabaseLivePanel from "./DatabaseLivePanel";
 import { useDatabaseLiveData } from "./useDatabaseLiveData";
 import { terminalScore, useLiveGameAnalysis } from "./useLiveGameAnalysis";
 import { OpponentForm, type OpponentSettings } from "./OpponentForm";
-
-type LiveSource = "stockfish" | "database" | "auto";
-const liveSourceAtom = atomWithStorage<LiveSource>("game-live-analysis-source", "stockfish");
-const GRADER_DEPTH = 8;
 
 function gameResultToOutcome(result: GameResult): Outcome {
   if (result.type === "whiteWins") return "1-0";
@@ -155,8 +159,11 @@ function BoardGame({ tabId }: { tabId: string }) {
   const [liveEnabled, setLiveEnabled] = useState(false);
   const [liveRetry, setLiveRetry] = useState(0);
   const [liveSource, setLiveSource] = useAtom(liveSourceAtom);
-  const [autoMinGames, setAutoMinGames] = useState(50);
+  const [autoMinGames, setAutoMinGames] = useAtom(autoLiveMinGamesAtom);
+  const [graderEnabled, setGraderEnabled] = useAtom(backgroundGraderEnabledAtom);
+  const graderDepth = useAtomValue(backgroundGraderDepthAtom);
   const [detailsTab, setDetailsTab] = useState<"moves" | "live">("moves");
+  const [infoOpen, setInfoOpen] = useState(false);
   const openingBookRef = useRef<HTMLDivElement>(null);
   const engines = useAtomValue(enginesAtom);
   const stockfish = engines?.find(
@@ -189,21 +196,21 @@ function BoardGame({ tabId }: { tabId: string }) {
       dbLiveData.noLocalDatabase ||
       dbLiveData.missingExplorerToken ||
       dbLiveData.error ||
-      (!dbLiveData.isLoading && dbLiveData.playableTotal < autoMinGames),
+      (!dbLiveData.loading && dbLiveData.playableTotal < autoMinGames),
     );
+  const stockfishLiveOn = liveSource === "stockfish" && liveEnabled && gameState !== "settingUp";
   const stockfishActive =
     gameState !== "settingUp" &&
-    detailsTab === "live" &&
-    ((liveSource === "stockfish" && liveEnabled) || autoUsesStockfish);
+    ((liveSource === "stockfish" && liveEnabled) || (detailsTab === "live" && autoUsesStockfish));
 
   const live = useLiveGameAnalysis(store, stockfishPath, stockfishActive, gameId, liveRetry);
   const graderLive = useLiveGameAnalysis(
     store,
     stockfishPath,
-    gameState !== "settingUp" && !stockfishActive,
+    gameState !== "settingUp" && !stockfishActive && graderEnabled,
     gameId,
     0,
-    GRADER_DEPTH,
+    graderDepth,
   );
 
   const ply = position.length;
@@ -717,6 +724,55 @@ function BoardGame({ tabId }: { tabId: string }) {
     }
   }
 
+  const movesControls = (
+    <Stack gap="xs" align="center">
+      <BoardControls
+        editingMode={false}
+        toggleEditingMode={toggleEditingMode}
+        dirty={false}
+        canTakeBack={onePlayerIsEngine}
+        onTakeBack={onTakeBack}
+        disableVariations
+        allowEditing={false}
+      />
+      <Tooltip label={t("Board.Tabs.Info")} position="right">
+        <ActionIcon
+          aria-label={t("Board.Tabs.Info")}
+          onClick={() => setInfoOpen((prev) => !prev)}
+          style={infoOpen ? { outline: "1px solid var(--ui-border)" } : undefined}
+        >
+          <IconInfoCircle size="1.2rem" />
+        </ActionIcon>
+      </Tooltip>
+      <Tooltip
+        label={
+          graderEnabled
+            ? t("Board.Live.GraderOn", "Background move grading: on")
+            : t("Board.Live.GraderOff", "Background move grading: off")
+        }
+        position="right"
+      >
+        <ActionIcon
+          aria-label={t("Board.Live.GraderToggle", "Toggle background move grading")}
+          onClick={() => setGraderEnabled((prev) => !prev)}
+          style={graderEnabled ? undefined : { opacity: 0.4 }}
+        >
+          <IconMedal size="1.2rem" />
+        </ActionIcon>
+      </Tooltip>
+      {hasEngine && (
+        <Tooltip label={t("Board.EngineLogs", "Engine Logs")} position="right">
+          <ActionIcon
+            aria-label={t("Board.EngineLogs", "Engine Logs")}
+            onClick={() => toggleLogsOpened()}
+          >
+            <IconFileText size="1.2rem" />
+          </ActionIcon>
+        </Tooltip>
+      )}
+    </Stack>
+  );
+
   return (
     <>
       <BoardPanePortal pane="left">
@@ -850,15 +906,21 @@ function BoardGame({ tabId }: { tabId: string }) {
                       {openingBookEnabled && (
                         <>
                           <FileInput
-                            label="Opening book (.pgn/.epd/.bin/.zip)"
+                            label={t(
+                              "Board.Opponent.OpeningBookFile",
+                              "Opening book (.pgn/.epd/.bin/.zip)",
+                            )}
                             description={t("Import.PGN.ClickToSelect")}
                             filename={openingBookPath}
                             onClick={handleSelectOpeningBook}
                           />
                           {openingBookPath?.includes(".bin") && (
                             <NumberInput
-                              label="Polyglot max plies"
-                              description="Maximum number of plies from the starting position that the opening book will be used for."
+                              label={t("Board.Opponent.PolyglotMaxPly", "Polyglot max plies")}
+                              description={t(
+                                "Board.Opponent.PolyglotMaxPlyDesc",
+                                "Maximum number of plies from the starting position that the opening book will be used for.",
+                              )}
                               min={1}
                               value={openingBookMaxPly}
                               onChange={(value) => {
@@ -868,6 +930,17 @@ function BoardGame({ tabId }: { tabId: string }) {
                               }}
                             />
                           )}
+                          <Text size="xs" c="dimmed">
+                            {openingBookPath && !openingBookPath.toLowerCase().endsWith(".bin")
+                              ? t(
+                                  "Board.Opponent.OpeningBookPgnHint",
+                                  "A random game line from the file is pre-played once at game start (the ply limit applies only to .bin Polyglot books).",
+                                )
+                              : t(
+                                  "Board.Opponent.OpeningBookBinHint",
+                                  "The engine picks weighted book moves on its turns up to the ply limit (.bin Polyglot format).",
+                                )}
+                          </Text>
                         </>
                       )}
                     </Stack>
@@ -905,34 +978,27 @@ function BoardGame({ tabId }: { tabId: string }) {
                 </Tabs.List>
                 <Tabs.Panel value="moves" flex={1} style={{ minHeight: 0, overflow: "hidden" }}>
                   <Stack h="100%" gap="xs">
-                    <GameNotation
-                      topBar
-                      moveGrades={moveGrades}
-                      controls={
-                        <Stack gap="xs" align="center">
-                          <BoardControls
-                            editingMode={false}
-                            toggleEditingMode={toggleEditingMode}
-                            dirty={false}
-                            canTakeBack={onePlayerIsEngine}
-                            onTakeBack={onTakeBack}
-                            disableVariations
-                            allowEditing={false}
-                          />
-                          {hasEngine && (
-                            <Tooltip label="Engine Logs" position="right">
-                              <ActionIcon
-                                variant={logsOpened ? "default" : "subtle"}
-                                aria-label="Engine Logs"
-                                onClick={() => toggleLogsOpened()}
-                              >
-                                <IconFileText size="1.2rem" />
-                              </ActionIcon>
-                            </Tooltip>
-                          )}
-                        </Stack>
-                      }
-                    />
+                    {infoOpen ? (
+                      <Paper
+                        withBorder
+                        flex={1}
+                        style={{ position: "relative", overflow: "hidden" }}
+                      >
+                        <Group h="100%" wrap="nowrap" align="stretch" gap={0}>
+                          <ScrollArea type="never" py="md" mx="xs" style={{ flexShrink: 0 }}>
+                            {movesControls}
+                          </ScrollArea>
+                          <Divider orientation="vertical" />
+                          <ScrollArea flex={1} style={{ minWidth: 0 }}>
+                            <Box p="md">
+                              <GameInfo headers={headers} />
+                            </Box>
+                          </ScrollArea>
+                        </Group>
+                      </Paper>
+                    ) : (
+                      <GameNotation topBar moveGrades={moveGrades} controls={movesControls} />
+                    )}
                     <MoveControls />
                   </Stack>
                 </Tabs.Panel>
@@ -979,15 +1045,18 @@ function BoardGame({ tabId }: { tabId: string }) {
                         </Group>
                       </Group>
                     )}
-                    <Box flex={1} style={{ minHeight: 0, overflow: "hidden" }}>
-                      {liveSource === "database" ? (
-                        <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
-                          <DatabaseLivePanel data={dbLiveData} fen={currentNode.fen} />
-                        </ScrollArea>
-                      ) : liveSource === "auto" && !autoUsesStockfish ? (
-                        <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
-                          <DatabaseLivePanel data={dbLiveData} fen={currentNode.fen} />
-                        </ScrollArea>
+                    <Box
+                      flex={1}
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        minHeight: 0,
+                        overflow: "hidden",
+                      }}
+                    >
+                      {liveSource === "database" ||
+                      (liveSource === "auto" && !autoUsesStockfish) ? (
+                        <DatabaseLivePanel data={dbLiveData} fen={currentNode.fen} />
                       ) : (
                         <ScrollArea h="100%" type="auto" offsetScrollbars scrollbarSize={8}>
                           <LiveAnalysisPanel
@@ -1017,20 +1086,36 @@ function BoardGame({ tabId }: { tabId: string }) {
                     onClick={isEngineVsEngine ? handleAbort : handleResign}
                     leftSection={<IconX />}
                   >
-                    {isEngineVsEngine ? "Abort" : "Resign"}
+                    {isEngineVsEngine ? t("Board.Abort", "Abort") : t("Board.Resign", "Resign")}
                   </Button>
                 )}
                 {gameState === "gameOver" && (
                   <Button variant="default" onClick={handleNewGame} leftSection={<IconPlus />}>
-                    New Game
+                    {t("Home.NewGame", "New Game")}
                   </Button>
                 )}
                 <Button
-                  variant={detailsTab === "live" ? "filled" : "default"}
-                  onClick={() => setDetailsTab("live")}
-                  leftSection={<IconChartLine size="1.1rem" />}
+                  variant={stockfishLiveOn ? "filled" : "default"}
+                  onClick={() => {
+                    if (stockfishLiveOn) {
+                      setLiveEnabled(false);
+                    } else {
+                      setLiveSource("stockfish");
+                      setLiveEnabled(true);
+                      setDetailsTab("live");
+                    }
+                  }}
+                  leftSection={
+                    stockfishLiveOn ? (
+                      <IconPlayerStop size="1.1rem" />
+                    ) : (
+                      <IconChartLine size="1.1rem" />
+                    )
+                  }
                 >
-                  {t("Board.Live.Analysis", "Live analysis")}
+                  {stockfishLiveOn
+                    ? t("Board.Live.Stop", "Stop live")
+                    : t("Board.Live.Analysis", "Live analysis")}
                 </Button>
               </Group>
             </Stack>

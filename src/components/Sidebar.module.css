@@ -6,11 +6,13 @@
 }
 
 .logo {
+  display: block;
   width: 2rem;
   height: 2rem;
-  background: var(--ui-primary);
-  color: var(--ui-on-primary);
+  object-fit: contain;
+  border-radius: 0.5rem;
   margin-bottom: 0.75rem;
+  flex-shrink: 0;
 }
 
 .link {

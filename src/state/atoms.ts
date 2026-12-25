@@ -178,7 +178,7 @@ export const enginesAtom = unwrap(
 
 // Settings
 
-export const tableViewAtom = atomWithStorage<boolean>("table-view", false);
+export const tableViewAtom = atomWithStorage<boolean>("table-view", true);
 
 export const fontSizeAtom = atomWithStorage(
     "font-size",
@@ -186,13 +186,13 @@ export const fontSizeAtom = atomWithStorage(
 );
 
 export const moveNotationTypeAtom = atomWithStorage<"letters" | "symbols" | "lan">(
-    "letters",
+    "move-notation-type",
     "symbols",
 );
 export const moveMethodAtom = atomWithStorage<"drag" | "select" | "both">("move-method", "both");
 export const pieceAnimationAtom = atomWithStorage<"none" | "fast" | "normal" | "slow">(
     "piece-animation",
-    "normal",
+    "fast",
 );
 export const spellCheckAtom = atomWithStorage<boolean>("spell-check", false);
 export const moveInputAtom = atomWithStorage<boolean>("move-input", false);
@@ -201,11 +201,8 @@ export const moveHighlightAtom = atomWithStorage<boolean>("move-highlight", true
 export const snapArrowsAtom = atomWithStorage<boolean>("snap-dests", true);
 export const showArrowsAtom = atomWithStorage<boolean>("show-arrows", true);
 export const showConsecutiveArrowsAtom = atomWithStorage<boolean>("show-consecutive-arrows", false);
-export const showVariationArrowsAtom = atomWithStorage<boolean>("show-variation-arrows", false);
-export const eraseDrawablesOnClickAtom = atomWithStorage<boolean>(
-    "erase-drawables-on-click",
-    false,
-);
+export const showVariationArrowsAtom = atomWithStorage<boolean>("show-variation-arrows", true);
+export const eraseDrawablesOnClickAtom = atomWithStorage<boolean>("erase-drawables-on-click", true);
 export const autoPromoteAtom = atomWithStorage<boolean>("auto-promote", true);
 export const autoSaveAtom = atomWithStorage<boolean>("auto-save", true);
 export const previewBoardOnHoverAtom = atomWithStorage<boolean>("preview-board-on-hover", true);
@@ -217,14 +214,14 @@ export const materialDisplayAtom = atomWithStorage<"diff" | "all" | "none">(
 );
 export const defaultPanelTabAtom = atomWithStorage<"analysis" | "database" | "annotate" | "info">(
     "default-panel-tab",
-    "info",
+    "analysis",
     undefined,
     { getOnInit: true },
 );
 export const forcedEnPassantAtom = atomWithStorage<boolean>("forced-ep", false);
 export const showCoordinatesAtom = atomWithStorage<"no" | "edge" | "all">(
     "show-coordinates-v2",
-    "no",
+    "edge",
     undefined,
     { getOnInit: true },
 );
@@ -241,17 +238,39 @@ export const soundVolumeAtom = atomWithStorage<number>("sound-volume", 0.8, unde
     getOnInit: true,
 });
 
-export const pieceSetAtom = atomWithStorage<string>("piece-set", "staunty");
-export const boardImageAtom = atomWithStorage<string>("board-image", "gray.svg");
+export const pieceSetAtom = atomWithStorage<string>("piece-set", "merida");
+export const boardImageAtom = atomWithStorage<string>("board-image", "blue.png");
 export const is3dAtom = atomWithStorage<boolean>("is-3d", false);
 export const sessionsAtom = atomWithStorage<Session[]>("sessions", []);
 export const nativeBarAtom = atomWithStorage<boolean>("native-bar", false);
 export const isCompactLayoutAtom = atom<boolean>(false);
 export const showSidebarAtom = atomWithStorage<boolean>("show-sidebar", true);
 export const showTabBarAtom = atomWithStorage<boolean>("show-tabbar", true);
-export const telemetryEnabledAtom = atomWithStorage<boolean>("telemetry-enabled", true, undefined, {
-    getOnInit: true,
-});
+export const telemetryEnabledAtom = atomWithStorage<boolean>(
+    "telemetry-enabled",
+    false,
+    undefined,
+    {
+        getOnInit: true,
+    },
+);
+
+export type LiveSource = "stockfish" | "database" | "auto";
+export const liveSourceAtom = atomWithStorage<LiveSource>("game-live-analysis-source", "stockfish");
+export const autoLiveMinGamesAtom = atomWithStorage<number>("live-auto-min-games", 50);
+export const backgroundGraderEnabledAtom = atomWithStorage<boolean>(
+    "background-move-grader-enabled",
+    true,
+    undefined,
+    { getOnInit: true },
+);
+export const backgroundGraderDepthAtom = atomWithStorage<number>("background-move-grader-depth", 8);
+export const stockfishOnboardingShownAtom = atomWithStorage<boolean>(
+    "stockfish-onboarding-shown",
+    false,
+    undefined,
+    { getOnInit: true },
+);
 
 // Recent Files
 
@@ -326,7 +345,7 @@ export const selectedDatabaseAtom = atomWithStorage<SuccessDatabaseInfo | null>(
 
 export type GameInputColor = "white" | "random" | "black";
 
-export const gameInputColorAtom = atomWithStorage<GameInputColor>("game-input-color", "white");
+export const gameInputColorAtom = atomWithStorage<GameInputColor>("game-input-color", "random");
 
 const defaultPlayerSettings: OpponentSettings = {
     type: "human",
@@ -345,7 +364,7 @@ export const gamePlayer2SettingsAtom = atomWithStorage<OpponentSettings>(
     defaultPlayerSettings,
 );
 
-export const gameSameTimeControlAtom = atomWithStorage<boolean>("game-same-time-control", true);
+export const gameSameTimeControlAtom = atomWithStorage<boolean>("game-same-time-control", false);
 
 export const gameOpeningBookPathAtom = atomWithStorage<string | null>(
     "game-opening-book-path",

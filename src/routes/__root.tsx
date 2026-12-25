@@ -19,6 +19,7 @@ import useSWRImmutable from "swr/immutable";
 import { match } from "ts-pattern";
 import type { Dirs } from "@/App";
 import AboutModal from "@/components/About";
+import StockfishOnboardingModal from "@/components/engines/StockfishOnboardingModal";
 import { SideBar } from "@/components/Sidebar";
 import TopBar from "@/components/TopBar";
 import { useOpenFileDialog } from "@/hooks/useOpenFileDialog";
@@ -371,7 +372,6 @@ function RootLayout() {
       (import.meta.env.VITE_PLATFORM !== "win32" && import.meta.env.VITE_PLATFORM !== "linux")
     ) {
       menu.setAsAppMenu();
-      getCurrentWindow().setDecorations(true);
     } else {
       Menu.new().then((m) => m.setAsAppMenu());
       getCurrentWindow().setDecorations(false);
@@ -421,9 +421,13 @@ function RootLayout() {
           height: "100vh",
           userSelect: "none",
         },
+        navbar: {
+          paddingTop: import.meta.env.VITE_PLATFORM === "darwin" ? "2.5rem" : undefined,
+        },
       }}
     >
       <AboutModal opened={opened} setOpened={setOpened} />
+      <StockfishOnboardingModal />
       {!isNative &&
         (import.meta.env.VITE_PLATFORM === "win32" ||
           import.meta.env.VITE_PLATFORM === "linux") && (
