@@ -82,9 +82,7 @@
         "theme": "Dark",
         "backgroundColor": "#09090b",
         "visible": false,
-        "decorations": true,
-        "titleBarStyle": "Overlay",
-        "hiddenTitle": true
+        "decorations": true
       }
     ],
     "security": {

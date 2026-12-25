@@ -840,6 +840,7 @@
     "Home.Personal.LossCount_zero": "{{count}} porażek",
     "Home.Personal.RatingDates_zero": "Rankingi z gier · {{formattedCount}} dat",
     "Home.Personal.WinCount_zero": "{{count}} wygranych",
-    "Common.Close": "Zamknij"
+    "Common.Close": "Zamknij",
+    "Board.HoldToResign": "Przytrzymaj, aby poddać"
   }
 }

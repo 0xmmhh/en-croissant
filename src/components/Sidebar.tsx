@@ -61,7 +61,7 @@ export function SideBar() {
     <>
       <AppShellSection grow>
         <Stack align="center" gap={4}>
-          <img src="/logo.png" alt="En Croissant" className={classes.logo} />
+          <img src="/logo-mono.png" alt="" aria-hidden className={classes.logo} />
           {links}
         </Stack>
       </AppShellSection>

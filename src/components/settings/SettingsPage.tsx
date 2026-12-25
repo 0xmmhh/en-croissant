@@ -965,9 +965,14 @@ export default function Page() {
       {filteredSettings ? (
         <ScrollArea flex={1} px="md">
           {renderSearchResults()}
-          <Text size="xs" c="dimmed" ta="left" pl="xs" py="md">
-            Based on En Croissant v{version}
-          </Text>
+          <Box
+            py="xs"
+            style={{ display: "flex", alignItems: "center", justifyContent: "flex-end" }}
+          >
+            <Text size="xs" c="dimmed" ta="right">
+              Based on En Croissant v{version}
+            </Text>
+          </Box>
         </ScrollArea>
       ) : (
         <Tabs
@@ -1136,7 +1141,7 @@ export default function Page() {
                   </Text>
                   <Stack gap="sm">
                     <Text fw={600} size="sm">
-                      En Croissant — {t("Settings.Info.Badge", "Personal redesigned build")}
+                      En Croissant - Personal redesigned build by 0xmmhh (Maciej Hawrot)
                     </Text>
                     <Text size="sm">
                       {t(
@@ -1217,11 +1222,15 @@ export default function Page() {
               </Card>
             </ScrollArea>
             <Box
-              px="xs"
-              py={4}
-              style={{ display: "flex", alignItems: "center", minHeight: "1.75rem" }}
+              py={6}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                minHeight: "2rem",
+              }}
             >
-              <Text size="xs" c="dimmed">
+              <Text size="xs" c="dimmed" ta="right">
                 Based on En Croissant v{version}
               </Text>
             </Box>

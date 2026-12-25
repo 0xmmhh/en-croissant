@@ -90,6 +90,83 @@ pub struct AppState {
     progress_state: ProgressStore,
 }
 
+
+#[cfg(target_os = "macos")]
+fn apply_compact_unified_titlebar(window: &tauri::Window) {
+    use std::ffi::{c_char, c_void, CString};
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct NSRect {
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+    }
+
+    #[link(name = "objc", kind = "dylib")]
+    extern "C" {
+        fn objc_msgSend();
+        fn sel_registerName(name: *const c_char) -> *mut c_void;
+        fn objc_getClass(name: *const c_char) -> *mut c_void;
+    }
+
+    unsafe {
+        let sel = |name: &str| sel_registerName(CString::new(name).unwrap().as_ptr());
+        let Ok(ns_window) = window.ns_window() else {
+            log::warn!("Compact titlebar: ns_window unavailable");
+            return;
+        };
+        if ns_window.is_null() {
+            log::warn!("Compact titlebar: ns_window is null");
+            return;
+        }
+
+        let msg_ptr: unsafe extern "C" fn(*mut c_void, *const c_void) -> *mut c_void =
+            std::mem::transmute(objc_msgSend as *const ());
+        let msg_rect: unsafe extern "C" fn(*mut c_void, *const c_void) -> NSRect =
+            std::mem::transmute(objc_msgSend as *const ());
+        let msg_id_cstr: unsafe extern "C" fn(*mut c_void, *const c_void, *const c_char) -> *mut c_void =
+            std::mem::transmute(objc_msgSend as *const ());
+        let msg_id_obj: unsafe extern "C" fn(*mut c_void, *const c_void, *mut c_void) -> *mut c_void =
+            std::mem::transmute(objc_msgSend as *const ());
+        let msg_void_ptr: unsafe extern "C" fn(*mut c_void, *const c_void, *mut c_void) =
+            std::mem::transmute(objc_msgSend as *const ());
+        let msg_void_usize: unsafe extern "C" fn(*mut c_void, *const c_void, usize) =
+            std::mem::transmute(objc_msgSend as *const ());
+
+        let set_bool: unsafe extern "C" fn(*mut c_void, *const c_void, bool) =
+            std::mem::transmute(objc_msgSend as *const ());
+        set_bool(ns_window, sel("setRestorable:"), false);
+
+        let outer_before = msg_rect(ns_window, sel("frame"));
+        let layout_before = msg_rect(ns_window, sel("contentLayoutRect"));
+
+        let ns_string_cls = objc_getClass(b"NSString\0".as_ptr() as *const c_char);
+        let ident_c = CString::new("EnCroissantToolbar").unwrap();
+        let ident = msg_id_cstr(ns_string_cls, sel("stringWithUTF8String:"), ident_c.as_ptr());
+        let toolbar_cls = objc_getClass(b"NSToolbar\0".as_ptr() as *const c_char);
+        let alloc = msg_ptr(toolbar_cls, sel("alloc"));
+        let toolbar_obj = msg_id_obj(alloc, sel("initWithIdentifier:"), ident);
+
+        msg_void_ptr(ns_window, sel("setToolbar:"), toolbar_obj);
+        // NSWindowToolbarStyleUnifiedCompact = 4
+        msg_void_usize(ns_window, sel("setToolbarStyle:"), 4);
+
+        let outer_after = msg_rect(ns_window, sel("frame"));
+        let layout_after = msg_rect(ns_window, sel("contentLayoutRect"));
+        log::info!(
+            "Compact titlebar applied: bar height {:.1} -> {:.1} pt (outer {:.1}->{:.1}, layout {:.1}->{:.1})",
+            outer_before.h - layout_before.h,
+            outer_after.h - layout_after.h,
+            outer_before.h,
+            outer_after.h,
+            layout_before.h,
+            layout_after.h
+        );
+    }
+}
+
 #[tauri::command]
 #[specta::specta]
 async fn close_splashscreen(window: Window) -> Result<(), String> {
@@ -98,6 +175,13 @@ async fn close_splashscreen(window: Window) -> Result<(), String> {
         .expect("no window labeled 'main' found")
         .show()
         .unwrap();
+    #[cfg(target_os = "macos")]
+    {
+        let w = window.clone();
+        let _ = window.run_on_main_thread(move || {
+            apply_compact_unified_titlebar(&w);
+        });
+    }
     Ok(())
 }
 

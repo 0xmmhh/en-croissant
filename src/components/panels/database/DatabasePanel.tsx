@@ -9,7 +9,6 @@ import useSWR from "swr/immutable";
 import { match } from "ts-pattern";
 import { useStore } from "zustand";
 import linkClasses from "@/components/common/TextLink.module.css";
-import tabsClasses from "@/components/common/VerticalTabs.module.css";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
 import {
   currentDbTabAtom,
@@ -268,7 +267,7 @@ function DatabasePanel() {
         flex={1}
         style={{ overflow: "hidden" }}
       >
-        <Tabs.List className={tabsClasses.verticalTabs}>
+        <Tabs.List>
           <Tabs.Tab value="stats">{t("Board.Database.Stats")}</Tabs.Tab>
           <Tabs.Tab value="games">{t("Board.Database.Games")}</Tabs.Tab>
           <Tabs.Tab value="options">{t("Board.Database.Options")}</Tabs.Tab>

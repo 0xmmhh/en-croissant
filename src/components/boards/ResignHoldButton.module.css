@@ -1,0 +1,48 @@
+.resign {
+  transition:
+    background-color 130ms ease,
+    border-color 130ms ease,
+    color 130ms ease;
+}
+
+.resign:hover {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.36) !important;
+  color: #f87171 !important;
+}
+
+.resign.suggest,
+.resign.suggest:hover {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  color: #fca5a5 !important;
+}
+
+.lblGrid {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.lblItem {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  transition: opacity 100ms ease;
+}
+
+.lblHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.holdBar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background-color: #ef4444;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}

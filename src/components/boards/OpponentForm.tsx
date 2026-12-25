@@ -208,6 +208,7 @@ export function OpponentForm({
 
       {opponent.type === "engine" && (
         <Stack>
+          <Divider variant="dashed" label={t("Board.Opponent.EngineSettings", "Engine Settings")} />
           {!opponent.timeControl && (
             <GoModeInput
               gameMode
@@ -225,7 +226,6 @@ export function OpponentForm({
               }
             />
           )}
-          <Divider variant="dashed" label={t("Board.Opponent.EngineSettings", "Engine Settings")} />
           {opponent.engine && (
             <EngineSettingsForm
               engine={opponent.engine}

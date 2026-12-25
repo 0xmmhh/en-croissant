@@ -372,6 +372,7 @@ function RootLayout() {
       (import.meta.env.VITE_PLATFORM !== "win32" && import.meta.env.VITE_PLATFORM !== "linux")
     ) {
       menu.setAsAppMenu();
+      getCurrentWindow().setDecorations(true);
     } else {
       Menu.new().then((m) => m.setAsAppMenu());
       getCurrentWindow().setDecorations(false);
@@ -420,9 +421,6 @@ function RootLayout() {
         main: {
           height: "100vh",
           userSelect: "none",
-        },
-        navbar: {
-          paddingTop: import.meta.env.VITE_PLATFORM === "darwin" ? "2.5rem" : undefined,
         },
       }}
     >

@@ -1,9 +1,10 @@
 import { BoardPanePortal } from "@/components/tabs/BoardPane";
-import { Paper, Stack, Tabs } from "@mantine/core";
+import { Button, Paper, Stack, Tabs } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
 import {
   IconDatabase,
   IconFileText,
+  IconPlus,
   IconInfoCircle,
   IconNotes,
   IconTargetArrow,
@@ -17,6 +18,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "r
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import {
+  activeTabAtom,
   allEnabledAtom,
   autoSaveAtom,
   currentAnalysisTabAtom,
@@ -37,6 +39,7 @@ import { gradeLiveMove } from "@/utils/liveMoveGrade";
 import { firstAnnotationMoveGrade, liveMoveGradeToInfo, type MoveGrade } from "@/utils/moveGrades";
 import { treeIteratorMainLine } from "@/utils/treeReducer";
 import {
+  createTab,
   getTabFile,
   isPersistentGameOrigin,
   saveToFile,
@@ -84,6 +87,7 @@ function BoardAnalysis() {
   const [selectedPiece, setSelectedPiece] = useState<Piece | null>(null);
   const [currentTab, setCurrentTab] = useAtom(currentTabAtom);
   const setTabs = useSetAtom(tabsAtom);
+  const setActiveTab = useSetAtom(activeTabAtom);
   const tabFile = getTabFile(currentTab);
   const { documentDir } = useLoaderData({ from: "/" });
   const boardRef = useRef(null);
@@ -262,6 +266,21 @@ function BoardAnalysis() {
         }
       />
       <MoveControls />
+      {!isRepertoire && (
+        <Button
+          variant="filled"
+          onClick={() =>
+            void createTab({
+              tab: { name: t("Home.NewGame"), type: "play" },
+              setTabs,
+              setActiveTab,
+            })
+          }
+          leftSection={<IconPlus />}
+        >
+          {t("Home.NewGame", "New Game")}
+        </Button>
+      )}
     </Stack>
   );
 

@@ -820,6 +820,7 @@
     "Onboarding.Later": "Later",
     "Onboarding.OpenEngines": "Open Engines page",
     "Onboarding.StockfishSuccess": "Stockfish has been installed successfully.",
-    "Common.Close": "Close"
+    "Common.Close": "Close",
+    "Board.HoldToResign": "Hold to resign"
   }
 }

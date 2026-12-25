@@ -27,7 +27,7 @@ import { setAutoFreeze } from "immer";
 import LanguageDetector from "i18next-browser-languagedetector";
 
 if (!localStorage.getItem("i18nextLng")) {
-  localStorage.setItem("i18nextLng", "pl-PL");
+  localStorage.setItem("i18nextLng", "en-US");
 }
 
 i18n

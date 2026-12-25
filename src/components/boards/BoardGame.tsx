@@ -25,6 +25,7 @@ import {
   IconPlayerStop,
   IconPlus,
   IconX,
+  IconZoomCheck,
 } from "@tabler/icons-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { Color, Piece } from "chessops";
@@ -83,6 +84,7 @@ import Board from "./Board";
 import BoardControls from "./BoardControls";
 import EditingCard from "./EditingCard";
 import LiveAnalysisPanel from "./LiveAnalysisPanel";
+import ResignHoldButton from "./ResignHoldButton";
 import DatabaseLivePanel from "./DatabaseLivePanel";
 import { useDatabaseLiveData } from "./useDatabaseLiveData";
 import { terminalScore, useLiveGameAnalysis } from "./useLiveGameAnalysis";
@@ -182,26 +184,28 @@ function BoardGame({ tabId }: { tabId: string }) {
     return [];
   }, [players.white.type, players.black.type]);
 
+  const effectiveDetailsTab = gameState === "gameOver" ? "moves" : detailsTab;
   const dbLiveEnabled =
     gameState !== "settingUp" &&
-    detailsTab === "live" &&
+    effectiveDetailsTab === "live" &&
     (liveSource === "database" || liveSource === "auto");
   const dbLiveData = useDatabaseLiveData(dbLiveEnabled, currentNode.fen, tabId);
 
   const autoUsesStockfish =
     liveSource === "auto" &&
     gameState !== "settingUp" &&
-    detailsTab === "live" &&
+    effectiveDetailsTab === "live" &&
     Boolean(
       dbLiveData.noLocalDatabase ||
       dbLiveData.missingExplorerToken ||
       dbLiveData.error ||
       (!dbLiveData.loading && dbLiveData.playableTotal < autoMinGames),
     );
-  const stockfishLiveOn = liveSource === "stockfish" && liveEnabled && gameState !== "settingUp";
+  const stockfishLiveOn = liveSource === "stockfish" && liveEnabled && gameState === "playing";
   const stockfishActive =
-    gameState !== "settingUp" &&
-    ((liveSource === "stockfish" && liveEnabled) || (detailsTab === "live" && autoUsesStockfish));
+    gameState === "playing" &&
+    ((liveSource === "stockfish" && liveEnabled) ||
+      (effectiveDetailsTab === "live" && autoUsesStockfish));
 
   const live = useLiveGameAnalysis(store, stockfishPath, stockfishActive, gameId, liveRetry);
   const graderLive = useLiveGameAnalysis(
@@ -701,6 +705,9 @@ function BoardGame({ tabId }: { tabId: string }) {
 
   async function handleNewGame() {
     setGameId(null);
+    setLiveEnabled(false);
+    setDetailsTab("moves");
+    setInfoOpen(false);
     setGameState("settingUp");
     setWhiteTime(null);
     setBlackTime(null);
@@ -961,7 +968,7 @@ function BoardGame({ tabId }: { tabId: string }) {
           ) : (
             <Stack h="100%" gap="sm" style={{ minHeight: 0 }}>
               <Tabs
-                value={detailsTab}
+                value={effectiveDetailsTab}
                 onChange={(value) => setDetailsTab(value === "live" ? "live" : "moves")}
                 keepMounted={false}
                 style={{
@@ -972,10 +979,12 @@ function BoardGame({ tabId }: { tabId: string }) {
                   overflow: "hidden",
                 }}
               >
-                <Tabs.List grow>
-                  <Tabs.Tab value="moves">{t("Board.Tabs.Moves", "Moves")}</Tabs.Tab>
-                  <Tabs.Tab value="live">{t("Board.Live.Analysis", "Live analysis")}</Tabs.Tab>
-                </Tabs.List>
+                {gameState !== "gameOver" && (
+                  <Tabs.List grow>
+                    <Tabs.Tab value="moves">{t("Board.Tabs.Moves", "Moves")}</Tabs.Tab>
+                    <Tabs.Tab value="live">{t("Board.Live.Analysis", "Live analysis")}</Tabs.Tab>
+                  </Tabs.List>
+                )}
                 <Tabs.Panel value="moves" flex={1} style={{ minHeight: 0, overflow: "hidden" }}>
                   <Stack h="100%" gap="xs">
                     {infoOpen ? (
@@ -1079,44 +1088,67 @@ function BoardGame({ tabId }: { tabId: string }) {
                 </Tabs.Panel>
               </Tabs>
               <Group grow wrap="nowrap">
-                {gameState === "playing" && (
+                {gameState === "playing" &&
+                  (isEngineVsEngine ? (
+                    <Button
+                      variant="default"
+                      color="red"
+                      onClick={handleAbort}
+                      leftSection={<IconX />}
+                    >
+                      {t("Board.Abort", "Abort")}
+                    </Button>
+                  ) : (
+                    <ResignHoldButton
+                      label={t("Board.Resign", "Resign")}
+                      holdHint={t("Board.HoldToResign", "Hold to resign")}
+                      onConfirm={() => void handleResign()}
+                    />
+                  ))}
+                {gameState === "gameOver" ? (
+                  <>
+                    <Button variant="filled" onClick={handleNewGame} leftSection={<IconPlus />}>
+                      {t("Home.NewGame", "New Game")}
+                    </Button>
+                    <Button
+                      variant="default"
+                      onClick={() =>
+                        setTabs((prev) =>
+                          prev.map((tab) =>
+                            tab.value === tabId ? { ...tab, type: "analysis" } : tab,
+                          ),
+                        )
+                      }
+                      leftSection={<IconZoomCheck size="1.1rem" />}
+                    >
+                      {t("Board.Action.AnalyzeGame", "Analyze game")}
+                    </Button>
+                  </>
+                ) : (
                   <Button
-                    variant="default"
-                    color="red"
-                    onClick={isEngineVsEngine ? handleAbort : handleResign}
-                    leftSection={<IconX />}
-                  >
-                    {isEngineVsEngine ? t("Board.Abort", "Abort") : t("Board.Resign", "Resign")}
-                  </Button>
-                )}
-                {gameState === "gameOver" && (
-                  <Button variant="default" onClick={handleNewGame} leftSection={<IconPlus />}>
-                    {t("Home.NewGame", "New Game")}
-                  </Button>
-                )}
-                <Button
-                  variant={stockfishLiveOn ? "filled" : "default"}
-                  onClick={() => {
-                    if (stockfishLiveOn) {
-                      setLiveEnabled(false);
-                    } else {
-                      setLiveSource("stockfish");
-                      setLiveEnabled(true);
-                      setDetailsTab("live");
+                    variant={stockfishLiveOn ? "filled" : "default"}
+                    onClick={() => {
+                      if (stockfishLiveOn) {
+                        setLiveEnabled(false);
+                      } else {
+                        setLiveSource("stockfish");
+                        setLiveEnabled(true);
+                        setDetailsTab("live");
+                      }
+                    }}
+                    leftSection={
+                      stockfishLiveOn ? (
+                        <IconPlayerStop size="1.1rem" />
+                      ) : (
+                        <IconChartLine size="1.1rem" />
+                      )
                     }
-                  }}
-                  leftSection={
-                    stockfishLiveOn ? (
-                      <IconPlayerStop size="1.1rem" />
-                    ) : (
-                      <IconChartLine size="1.1rem" />
-                    )
-                  }
-                >
-                  {stockfishLiveOn
-                    ? t("Board.Live.Stop", "Stop live")
-                    : t("Board.Live.Analysis", "Live analysis")}
-                </Button>
+                  >
+                    {stockfishLiveOn
+                      ? t("Board.Live.Stop", "Stop live")
+                      : t("Board.Live.Analysis", "Live analysis")}
+                  </Button>
+                )}
               </Group>
             </Stack>
           )}
