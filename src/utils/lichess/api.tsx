@@ -382,7 +382,6 @@ export async function downloadLichess(
   player: string,
   timestamp: number | null,
   games: number,
-  setProgress: (progress: number) => void,
   token?: string,
 ) {
   let url = `${baseURL}/games/user/${player}?perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence&rated=true&sort=dateAsc`;

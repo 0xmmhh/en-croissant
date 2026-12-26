@@ -521,7 +521,7 @@ impl<'a> PgnProcessor<'a> {
 
         self.count += 1;
         if self.count % 10000 == 0 {
-            println!("{} done", self.count);
+            log::debug!("Imported {} games", self.count);
         }
         Ok(())
     }

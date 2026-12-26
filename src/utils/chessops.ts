@@ -13,7 +13,7 @@ import {
     squareFile,
     squareRank,
 } from "chessops";
-import { type FenError, InvalidFen, makeFen, parseFen } from "chessops/fen";
+import { type FenError, INITIAL_FEN, InvalidFen, makeFen, parseFen } from "chessops/fen";
 import { parseSan } from "chessops/san";
 import { squareFromCoords } from "chessops/util";
 import { match } from "ts-pattern";
@@ -42,6 +42,30 @@ export function swapMove(fen: string, color?: Color) {
     }
 
     return makeFen(setup);
+}
+
+export function getAnalysisPosition(fen: string, moves: string[], threat: boolean) {
+    const [pos, error] = positionFromFen(fen);
+    if (pos) {
+        for (const uci of moves) {
+            const move = parseUci(uci);
+            if (!move) break;
+            pos.play(move);
+        }
+    }
+
+    const isCheck = pos?.isCheck() ?? false;
+    const effectiveThreat = threat && !isCheck;
+    const finalFen = pos ? makeFen(pos.toSetup()) : null;
+    return {
+        error,
+        isCheck,
+        isGameOver: pos?.isEnd() ?? false,
+        effectiveThreat,
+        finalFen,
+        searchingFen: effectiveThreat ? swapMove(finalFen ?? INITIAL_FEN) : fen,
+        searchingMoves: effectiveThreat ? [] : moves,
+    };
 }
 
 export function squareToCoordinates(square: Square, orientation: "white" | "black") {

@@ -93,7 +93,6 @@ export default function DatabasesPage() {
   }, [visibleDatabases, search]);
   const hasSearch = search.trim().length > 0;
   const [databaseDir] = useAtom(storedDatabasesDirAtom);
-  // const [, setStorageSelected] = useAtom(selectedDatabaseAtom);
   const setActiveDatabase = useActiveDatabaseViewStore((store) => store.setDatabase);
 
   const isReference = referenceDatabase === selectedDatabase?.file;

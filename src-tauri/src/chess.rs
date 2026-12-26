@@ -849,7 +849,6 @@ pub async fn get_engine_config(path: PathBuf) -> Result<EngineConfig, Error> {
             break;
         }
     }
-    println!("{:?}", config);
     base.quit().await?;
     Ok(config)
 }

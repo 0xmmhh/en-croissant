@@ -154,8 +154,7 @@ export function AccountCard({
 
   const downloadedGames = database?.type === "success" ? database.game_count : 0;
   const effectiveTotal = Math.max(total, downloadedGames);
-  const percentage =
-    effectiveTotal === 0 ? "0.00" : ((downloadedGames / effectiveTotal) * 100).toFixed(2);
+  const percentage = effectiveTotal > 0 ? (downloadedGames / effectiveTotal) * 100 : 0;
 
   async function getLastGameDate({ database }: { database: DatabaseInfo }) {
     const games = await query_games(database.file, {
@@ -217,7 +216,6 @@ export function AccountCard({
                       title,
                       lastGameDate,
                       total - downloadedGames,
-                      setProgress,
                       token,
                     );
                   } else {
@@ -273,7 +271,7 @@ export function AccountCard({
             </Text>
           </Group>
           <Progress
-            value={loading ? 100 : (downloadedGames / effectiveTotal) * 100}
+            value={loading ? 100 : percentage}
             size="sm"
             striped={loading}
             animated={loading}

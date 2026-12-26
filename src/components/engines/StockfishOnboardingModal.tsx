@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { resolve } from "@tauri-apps/api/path";
 import { readTextFile } from "@tauri-apps/plugin-fs";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import { enginesAtom, stockfishOnboardingShownAtom } from "@/state/atoms";
 import { getEnginesDir } from "@/utils/directories";

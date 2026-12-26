@@ -804,7 +804,7 @@ impl GameManager {
                 drop(err);
             }
             if is_ready {
-                info!("Prepared game engine slot in {} ms", started.elapsed().as_millis());
+                log::debug!("Prepared game engine slot in {} ms", started.elapsed().as_millis());
             }
         });
 
@@ -908,7 +908,7 @@ impl GameManager {
         controller.black_engine = black_engine;
 
         controller.reset_clock();
-        info!(
+        log::debug!(
             "Game {} preparation completed in {} ms",
             game_id,
             started.elapsed().as_millis()

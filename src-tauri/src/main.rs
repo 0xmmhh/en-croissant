@@ -95,15 +95,6 @@ pub struct AppState {
 fn apply_compact_unified_titlebar(window: &tauri::Window) {
     use std::ffi::{c_char, c_void, CString};
 
-    #[repr(C)]
-    #[derive(Clone, Copy)]
-    struct NSRect {
-        x: f64,
-        y: f64,
-        w: f64,
-        h: f64,
-    }
-
     #[link(name = "objc", kind = "dylib")]
     extern "C" {
         fn objc_msgSend();
@@ -124,8 +115,6 @@ fn apply_compact_unified_titlebar(window: &tauri::Window) {
 
         let msg_ptr: unsafe extern "C" fn(*mut c_void, *const c_void) -> *mut c_void =
             std::mem::transmute(objc_msgSend as *const ());
-        let msg_rect: unsafe extern "C" fn(*mut c_void, *const c_void) -> NSRect =
-            std::mem::transmute(objc_msgSend as *const ());
         let msg_id_cstr: unsafe extern "C" fn(*mut c_void, *const c_void, *const c_char) -> *mut c_void =
             std::mem::transmute(objc_msgSend as *const ());
         let msg_id_obj: unsafe extern "C" fn(*mut c_void, *const c_void, *mut c_void) -> *mut c_void =
@@ -139,9 +128,6 @@ fn apply_compact_unified_titlebar(window: &tauri::Window) {
             std::mem::transmute(objc_msgSend as *const ());
         set_bool(ns_window, sel("setRestorable:"), false);
 
-        let outer_before = msg_rect(ns_window, sel("frame"));
-        let layout_before = msg_rect(ns_window, sel("contentLayoutRect"));
-
         let ns_string_cls = objc_getClass(b"NSString\0".as_ptr() as *const c_char);
         let ident_c = CString::new("EnCroissantToolbar").unwrap();
         let ident = msg_id_cstr(ns_string_cls, sel("stringWithUTF8String:"), ident_c.as_ptr());
@@ -152,18 +138,6 @@ fn apply_compact_unified_titlebar(window: &tauri::Window) {
         msg_void_ptr(ns_window, sel("setToolbar:"), toolbar_obj);
         // NSWindowToolbarStyleUnifiedCompact = 4
         msg_void_usize(ns_window, sel("setToolbarStyle:"), 4);
-
-        let outer_after = msg_rect(ns_window, sel("frame"));
-        let layout_after = msg_rect(ns_window, sel("contentLayoutRect"));
-        log::info!(
-            "Compact titlebar applied: bar height {:.1} -> {:.1} pt (outer {:.1}->{:.1}, layout {:.1}->{:.1})",
-            outer_before.h - layout_before.h,
-            outer_after.h - layout_after.h,
-            outer_before.h,
-            outer_after.h,
-            layout_before.h,
-            layout_after.h
-        );
     }
 }
 
@@ -370,9 +344,6 @@ fn main() {
                     log::warn!("Failed to register deep-link protocols: {err}");
                 }
             }
-
-            // #[cfg(any(windows, target_os = "macos"))]
-            // set_shadow(&app.get_webview_window("main").unwrap(), true).unwrap();
 
             specta_builder.mount_events(app);
 

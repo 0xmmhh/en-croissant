@@ -225,7 +225,7 @@ function TournamentCard({ tournament, file }: { tournament: Event; file: string 
                   accessor: "rank",
                   title: "#",
                   width: "2.5rem",
-                  render: (player, index) => (
+                  render: (_player, index) => (
                     <Text size="sm" fw={500}>
                       {index + 1}
                     </Text>

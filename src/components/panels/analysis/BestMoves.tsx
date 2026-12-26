@@ -21,13 +21,10 @@ import {
   IconSettings,
   IconTargetArrow,
 } from "@tabler/icons-react";
-import { parseUci } from "chessops";
-import { INITIAL_FEN, makeFen } from "chessops/fen";
 import equal from "fast-deep-equal";
 import { useAtom, useAtomValue } from "jotai";
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { match } from "ts-pattern";
 import type { BestMoves } from "@/bindings";
 import {
   activeTabAtom,
@@ -38,7 +35,7 @@ import {
   enginesAtom,
   tabEngineSettingsFamily,
 } from "@/state/atoms";
-import { chessopsError, positionFromFen, swapMove } from "@/utils/chessops";
+import { chessopsError, getAnalysisPosition, swapMove } from "@/utils/chessops";
 import type { Engine } from "@/utils/engines";
 import { formatNodes } from "@/utils/format";
 import { formatScore } from "@/utils/score";
@@ -118,37 +115,8 @@ function BestMovesComponent({
   const isDetached = detachedEngineId === engine.id;
   const theme = useMantineTheme();
 
-  const [pos, error] = positionFromFen(fen);
-  if (pos) {
-    for (const uci of moves) {
-      const move = parseUci(uci);
-      if (!move) {
-        console.log("Invalid move", uci);
-        break;
-      }
-      pos.play(move);
-    }
-  }
-
-  const isGameOver = pos?.isEnd() ?? false;
-  const isCheck = pos?.isCheck() ?? false;
-  const effectiveThreat = threat && !isCheck;
-  const finalFen = useMemo(() => (pos ? makeFen(pos.toSetup()) : null), [pos]);
-
-  const { searchingFen, searchingMoves } = useMemo(
-    () =>
-      match(effectiveThreat)
-        .with(true, () => ({
-          searchingFen: swapMove(finalFen || INITIAL_FEN),
-          searchingMoves: [],
-        }))
-        .with(false, () => ({
-          searchingFen: fen,
-          searchingMoves: moves,
-        }))
-        .exhaustive(),
-    [fen, moves, effectiveThreat, finalFen],
-  );
+  const { error, isGameOver, effectiveThreat, finalFen, searchingFen, searchingMoves } =
+    useMemo(() => getAnalysisPosition(fen, moves, threat), [fen, moves, threat]);
 
   const engineVariations = useDeferredValue(
     useMemo(

@@ -1,5 +1,3 @@
-import { parseUci } from "chessops";
-import { INITIAL_FEN, makeFen } from "chessops/fen";
 import equal from "fast-deep-equal";
 import { useAtom, useAtomValue } from "jotai";
 import { startTransition, useContext, useEffect, useMemo } from "react";
@@ -18,7 +16,7 @@ import {
 } from "@/state/atoms";
 import { getVariationLine } from "@/utils/chess";
 import { getBestMoves as chessdbGetBestMoves } from "@/utils/chessdb/api";
-import { positionFromFen, swapMove } from "@/utils/chessops";
+import { getAnalysisPosition, swapMove } from "@/utils/chessops";
 import {
   type Engine,
   type LocalEngine,
@@ -40,37 +38,8 @@ function EvalListener() {
     useShallow((s) => getVariationLine(s.root, s.position)),
   );
 
-  const [pos, error] = positionFromFen(fen);
-  if (pos) {
-    for (const uci of moves) {
-      const move = parseUci(uci);
-      if (!move) {
-        console.log("Invalid move", uci);
-        break;
-      }
-      pos.play(move);
-    }
-  }
-
-  const isGameOver = pos?.isEnd() ?? false;
-  const isCheck = pos?.isCheck() ?? false;
-  const effectiveThreat = (threat as boolean) && !isCheck;
-  const finalFen = useMemo(() => (pos ? makeFen(pos.toSetup()) : null), [pos]);
-
-  const { searchingFen, searchingMoves } = useMemo(
-    () =>
-      match(effectiveThreat)
-        .with(true, () => ({
-          searchingFen: swapMove(finalFen || INITIAL_FEN),
-          searchingMoves: [],
-        }))
-        .with(false, () => ({
-          searchingFen: fen,
-          searchingMoves: moves,
-        }))
-        .exhaustive(),
-    [fen, moves, effectiveThreat, finalFen],
-  );
+  const { isGameOver, isCheck, effectiveThreat, finalFen, searchingFen, searchingMoves } =
+    useMemo(() => getAnalysisPosition(fen, moves, threat), [fen, moves, threat]);
 
   const firstEngineWithLines = useAtomValue(
     firstEngineWithLinesFamily({

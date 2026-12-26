@@ -1,7 +1,5 @@
 import { ActionIcon, Group, Paper, Text, Tooltip, useMantineTheme } from "@mantine/core";
 import { IconPinnedOff, IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react";
-import { parseUci } from "chessops";
-import { INITIAL_FEN, makeFen } from "chessops/fen";
 import { useAtom, useAtomValue } from "jotai";
 import { memo, useContext, useDeferredValue, useMemo } from "react";
 import { useStore } from "zustand";
@@ -12,12 +10,11 @@ import {
   currentDetachedEngineAtom,
   currentThreatAtom,
   engineMovesFamily,
-  engineProgressFamily,
   enginesAtom,
   tabEngineSettingsFamily,
 } from "@/state/atoms";
 import { getVariationLine } from "@/utils/chess";
-import { positionFromFen, swapMove } from "@/utils/chessops";
+import { getAnalysisPosition } from "@/utils/chessops";
 import type { EngineSettings } from "@/utils/engines";
 import ScoreBubble from "../panels/analysis/ScoreBubble";
 import { TreeStateContext } from "./TreeStateContext";
@@ -78,28 +75,8 @@ const DetachedEvalInner = memo(function DetachedEvalInner({
 
   const ev = useAtomValue(engineMovesFamily({ engine: engineId, tab: activeTab! }));
 
-  const [pos] = positionFromFen(rootFen);
-  if (pos) {
-    for (const uci of moves) {
-      const move = parseUci(uci);
-      if (!move) break;
-      pos.play(move);
-    }
-  }
-  const isGameOver = pos?.isEnd() ?? false;
-  const isCheck = pos?.isCheck() ?? false;
-  const effectiveThreat = threat && !isCheck;
-  const finalFen = useMemo(() => (pos ? makeFen(pos.toSetup()) : null), [pos]);
-
-  const { searchingFen, searchingMoves } = useMemo(() => {
-    if (effectiveThreat) {
-      return {
-        searchingFen: swapMove(finalFen || INITIAL_FEN),
-        searchingMoves: [] as string[],
-      };
-    }
-    return { searchingFen: rootFen, searchingMoves: moves };
-  }, [rootFen, moves, effectiveThreat, finalFen]);
+  const { isGameOver, searchingFen, searchingMoves } =
+    useMemo(() => getAnalysisPosition(rootFen, moves, threat), [rootFen, moves, threat]);
 
   const engineVariations = useDeferredValue(
     useMemo(

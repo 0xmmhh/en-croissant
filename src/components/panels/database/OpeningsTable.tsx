@@ -64,7 +64,7 @@ function OpeningsTable({
       highlightOnHover={!readOnly}
       records={openings}
       fetching={loading || openings === null}
-      rowStyle={(game, i) => {
+      rowStyle={(_game, i) => {
         if (i === openings.length - 1)
           return {
             fontWeight: 700,

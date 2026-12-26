@@ -1,8 +1,8 @@
 import { useAtomValue } from "jotai";
 import { useCallback, useContext } from "react";
-import { commands } from "@/bindings";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
 import { currentGameIdAtom, currentGameStateAtom, currentTabAtom } from "@/state/atoms";
+import { takeBackGameMove } from "@/utils/takeBackGameMove";
 
 export function useDeleteMove() {
     const store = useContext(TreeStateContext)!;
@@ -17,16 +17,7 @@ export function useDeleteMove() {
 
             if (tab?.type === "play" && gameState === "playing") {
                 if (!gameId || movePath.some((index) => index !== 0)) return;
-                try {
-                    const result = await commands.takeBackGameMove(gameId, movePath.length - 1);
-                    if (result.status === "error") {
-                        console.error("Failed to delete game move:", result.error);
-                        return;
-                    }
-                } catch (error) {
-                    console.error("Failed to delete game move:", error);
-                    return;
-                }
+                if (!(await takeBackGameMove(gameId, movePath.length - 1))) return;
             }
 
             store.getState().deleteMove(movePath);

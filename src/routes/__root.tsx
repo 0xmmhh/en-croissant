@@ -8,9 +8,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message } from "@tauri-apps/plugin-dialog";
 import { error } from "@tauri-apps/plugin-log";
 import { platform } from "@tauri-apps/plugin-os";
-import { exit, relaunch } from "@tauri-apps/plugin-process";
+import { exit } from "@tauri-apps/plugin-process";
 import { openPath, openUrl } from "@tauri-apps/plugin-opener";
-import { check } from "@tauri-apps/plugin-updater";
+import { checkForUpdates as checkForkUpdates } from "@/utils/updates";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -119,16 +119,7 @@ function RootLayout() {
     if (updateInProgress.current) return;
     updateInProgress.current = true;
     try {
-      const update = await check();
-      if (update) {
-        const yes = await ask("Do you want to install the new version now?", {
-          title: "New version available",
-        });
-        if (yes) {
-          await update.downloadAndInstall();
-          await relaunch();
-        }
-      } else {
+      if (!(await checkForkUpdates())) {
         await message("No updates available");
       }
     } catch (cause) {

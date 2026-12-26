@@ -73,6 +73,7 @@ import { positionFromFen } from "@/utils/chessops";
 import { liveMoveGradeToInfo, type MoveGrade } from "@/utils/moveGrades";
 import { formatNumber } from "@/utils/format";
 import { type GameHeaders, treeIteratorMainLine } from "@/utils/treeReducer";
+import { takeBackGameMove } from "@/utils/takeBackGameMove";
 import { unwrap } from "@/utils/unwrap";
 import EngineLogsView from "../common/EngineLogsView";
 import FileInput from "../common/FileInput";
@@ -591,7 +592,7 @@ function BoardGame({ tabId }: { tabId: string }) {
 
   const onTakeBack = useCallback(async () => {
     if (!gameId || gameState !== "playing") return;
-    const result = await commands.takeBackGameMove(gameId, null);
+    await takeBackGameMove(gameId, null);
   }, [gameId, gameState]);
 
   useEffect(() => {
